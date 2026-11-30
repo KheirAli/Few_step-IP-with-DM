@@ -96,7 +96,49 @@ masked phase retrieval 1.25 s (loop 0.19 s).
   rebuilt from generated bedroom images (weaker than the face one; predictor trained for a shorter run).
 - Real MRI: weights and penalty chosen on generated slices with measurement noise matched to the scans; the reference images are themselves noisy.
 
-## Wall clock per image (final configurations; one image at a time; median of 10)
+## Wall clock per image, CLEAN pass (30 November; GPU idle before and after, no other process; one image at a time, median of 10; final one-solve configurations)
+
+This table replaces the shared-GPU table below. "Total" includes the start stage; "loop" = model calls + data steps + combination. PnP-CM measured in the same session.
+
+| Row | Total s / image | Loop only s |
+|---|---|--- |
+| sr_bicubic | 0.19 | 0.18 |
+| deblur_gauss | 0.19 | 0.19 |
+| inpainting | 0.19 | 0.18 |
+| deblur_nl | 0.20 | 0.20 |
+| hdr | 0.19 | 0.18 |
+| quant | 0.18 | 0.18 |
+| onebit | 0.18 | 0.18 |
+| gamma | 0.20 | 0.20 |
+| blurclip | 0.20 | 0.20 |
+| ct30 | 0.22 | 0.21 |
+| ct60 | 0.26 | 0.23 |
+| jpeg | 0.20 | 0.20 |
+| blurq | 0.20 | 0.20 |
+| mri4 | 0.19 | 0.18 |
+| mri8 | 0.19 | 0.18 |
+| ctnl30 | 0.24 | 0.23 |
+| ctnl60 | 0.30 | 0.28 |
+| prmask | 1.24 | 0.19 |
+| cdp2 | 0.20 | 0.19 |
+| pr_unmasked_4 | 2.05 | 0.19 |
+| pr_unmasked_8 | 2.23 | 0.37 |
+| pr_unmasked_free_4 | 2.27 | 0.19 |
+| pr_unmasked_noniter_4 | 1.05 | 0.19 |
+| PnP-CM sr_bicubic (exact linear step) | 0.19 | 0.18 |
+| PnP-CM hdr | 0.37 | 0.37 |
+| PnP-CM jpeg | 3.36 | 3.36 |
+| PnP-CM deblur_nl | 3.90 | 3.90 |
+| PnP-CM blurq | 0.49 | 0.49 |
+| PnP-CM ctnl30 | 0.85 | 0.83 |
+| PnP-CM cdp2 | 0.56 | 0.56 |
+| PnP-CM prmask | 14.46 | 14.46 |
+| PnP-CM mri4 (exact linear step) | 0.18 | 0.18 |
+
+Speed-up over PnP-CM at equal model calls: HDR 1.9x; blur then quantise 2.5x; coded diffraction 2.8x; nonlinear CT (30 views) 3.5x; masked phase retrieval 11.7x;
+JPEG 16.8x; nonlinear deblur 19.5x; linear tasks 1x. The four model calls alone take about 0.18 s.
+
+## Wall clock per image on a SHARED GPU, superseded (27 November; one image at a time; median of 10)
 
 No GPU was idle for 20 hours, so these were measured on a GPU shared with another user's job (62-68% utilised by it). PnP-CM was measured back to back
 in the same session, so ratios are reliable; absolute values are inflated about 2.4x (PnP-CM SR: 0.44 s here, 0.18 s on an idle GPU on 24 November).
