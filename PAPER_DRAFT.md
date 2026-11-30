@@ -251,12 +251,41 @@ Noise std 0.1 on the [-1, 1] scale for every image task.
 | JPEG QF5 | RGB->YCbCr, chroma decimation, 8x8 DCT, quantisation, decode | intervals recovered exactly; posterior mean per DCT coefficient (belief width per DCT position x 0.35); final projection | 1 | none |
 | Blur then quantise | Q8(Gaussian blur, std 3 px, circular) | per-pixel posterior mean over 8 levels + Fourier solve | 8 alternations | none |
 | Blur then clip | clip(2 blur(x)) | per-pixel fit + Fourier solve | 8 alternations | none |
-| Nonlinear CT 30 / 60 | 10 (1 - exp(-0.25 Radon((x+1)/2))) | per-ray scalar fit + CT solve | 1 pass | none |
+| Nonlinear CT 30 / 60 | 10 (1 - exp(-0.25 Radon((x+1)/2))) | per-ray scalar fit + CT solve (A.5) | 1 pass | closed-form initial image: logarithm of the data, then one regularised linear solve (not required by Proposition 2; used as the first anchor) |
 | Coded diffraction | 2 |F(D_k (x+1)/2)|, 2 random phase masks | per coefficient: keep phase, magnitude (a + r|c|)/(1 + r) | 1 | mean generated image + 50 magnitude-fit passes |
 | Masked phase retrieval | |F P D x|, D in {-1,0,1} (1 in 4 kept), pad to 512 | magnitude fit per Fourier coefficient, back to kept pixels; frequency-weighted | 7 | classical multi-start solver (4 x 1000 FFT iterations); channel sign from the mean generated image |
 | Unmasked phase retrieval | 2 |F P (x+1)/2|, pad 256 -> 384 | magnitude fit per coefficient, inverse FFT | 1 | phase predictor inside a fit (table row); alternatives in T8 |
 | Nonlinear deblur | learned blur network (PnP-CM's) | NOT exact: fitted linear filter solved in closed form against the measurement corrected by the true operator; frequency-weighted | 7 (+1 operator call) | none |
 | Real multi-coil MRI | 4 coils, line undersampling | one W x W system per image row (Proposition 5); R x R systems for regular masks | 1 | none |
+
+### A.5 Nonlinear CT in full (`ctnl_ray_fit`, `ctnl_prox` in `mode_probe/unified.py`; decomposition `ct_svd.py`)
+
+**Measurement.** y = G (1 - exp(-s)) + n, s = alpha R((x + 1)/2), G = 10, alpha = 0.25, n ~ N(0, 0.1^2). R: each colour channel is padded 256 -> 364,
+rotated (bilinear) to K angles theta_k = k pi / K and summed along rays, divided by 16; the sinogram has 3 x K x 364 entries (K = 30: 10,920 rays per channel;
+K = 60: 21,840). In the image variable z: s = h R z + c0 with h = alpha / 2 and c0 = h R(1) (affine).
+
+**One-time preparation per geometry.** The matrix of R (rays x 65,536) is built column by column; R R^T = U S^2 U^T is decomposed and V = R^T U S^{-1} is stored
+for singular values above 1e-3 of the largest (rank 9,574 of 10,920 for 30 views, s in [0.0056, 5.38]; 18,643 of 21,840 for 60 views, s in [0.0076, 7.61]).
+
+**Initial image.** p_log = -log(clamp(1 - y / G, e^-8, 1)) undoes the exponential; x_0 = argmin 1/2 ||h R z + c0 - p_log||^2 + r_0/2 ||z||^2 with r_0 = 0.05 (closed form below), clipped.
+
+**Data step at each of the 4 model calls** (anchor v, penalty rho, coupling mu):
+1. Line integrals of the current image: p = alpha R((z + 1)/2), z = v.
+2. Per ray i (all rays independent): s_i = argmin_{s >= 0} phi_i(s), phi_i(s) = 1/2 (G (1 - e^{-s}) - y_i)^2 + mu/2 (s - p_i)^2. phi_i is smooth but not convex
+   (its second derivative G e^{-s} (2 G e^{-s} - G + y_i) + mu can be negative), so the global minimiser is taken as: best of 66 candidates (65 grid points on
+   [0, 8] and p_i itself), then 6 safeguarded Newton steps (curvature floored at mu/4, step clipped to 0.07, s >= 0). Fixed cost, no data-dependent stopping.
+3. Linear solve: z = argmin mu/2 ||h R z + c0 - s||^2 + rho/2 ||z - v||^2. With v^ = V^T v and one back-projection b = V^T R^T (s - c0), per channel:
+   z = v + V [ (mu h b + rho v^) / (mu h^2 S^2 + rho) - v^ ]   (components outside the stored subspace keep the value of v).
+One pass of 1-3 per model call (mu = 1). The 4-pass version repeats 1-3 with mu increasing from 0.5 to 32 and z re-used in step 1.
+
+**Settings (chosen on generated images).** Penalty rho_n = 0.03 x PnP-CM's schedule; noise levels 0.90, 0.45, 0.594, 0.165; told-level factor 1.5; tilt 0.5; band
+combination fitted on 128 generated images. Bedroom: the same settings, weights refitted.
+
+**Exactness.** Steps 2 and 3 are each exact for their sub-problem. One pass is not the exact minimiser of the joint problem: the Hessians of the two terms do not
+commute (measured commutator 0.017 / 0.056; 0.0000 for linear CT). Four passes gain 0.11 to 0.15 dB over one pass.
+
+**Poisson variant.** Counts n_i ~ Poisson(I_0 e^{-s_i}): step 2 has a closed form with the Lambert W function,
+s_i = p_i - c n_i / mu + W_0( (c I_0 / mu) exp(-p_i + c n_i / mu) ), c = sigma_y^2.
 
 ---------------------------------------------------------------------------------------------------------------------------------
 
