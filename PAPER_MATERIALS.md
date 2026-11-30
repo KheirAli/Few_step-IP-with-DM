@@ -1,5 +1,9 @@
 # Materials for the ICML paper (status of 28 November 2026)
 
+**Update 30 November:** the method now uses ONE data-step solve per model call on every task except the two blur tasks (8 passes). The frequency-weighted
+refinement (7 solves) is an ablation only. Current numbers and counts are in `FINAL_TABLES.md` and `PAPER_DRAFT.md` (CelebA-HQ: ours best on 13 of 20 rows, DAPS 6, RAM 1;
+bedroom: ours 11, DAPS 6, RAM 3). Where this file below still quotes 7-solve numbers or the counts 15 / 14, the two files above take precedence.
+
 Everything below is taken from runs in this repository. Numbers: PSNR / LPIPS unless noted. Complete tables: `FINAL_TABLES.md`.
 Full experiment log (every table, including negative results): `mode_probe/RESULTS_structured_combinations.md`.
 Each statement is labelled **[proved]** (short derivation, needs formal write-up), **[measured]** (supported by a run), or **[open]**.

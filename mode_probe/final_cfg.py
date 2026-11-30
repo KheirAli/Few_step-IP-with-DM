@@ -12,6 +12,11 @@ for R in (4, 8): c = _chm[f"mri{R}"]; FINAL[f"mri{R}"] = ("deblur_nl", f"NEWOP=m
 for K in (30, 60): FINAL[f"ctnl{K}"] = ("deblur_nl", f"NEWOP=ctnl CT_K={K} RHOX=0.03 CTNL_N=1 CTNL_MU=1 SIGS=0.9000,0.4500,0.5940,0.1650 SIGPOS=0,1,2,3 SIGTOLD=1.5", f"ctnlO{K}_zband8_ctnl{K}.pt", 4, f"ctnl{K}")
 _x = json.load(open(f"{L}/sched_cfg_extra.json"))["prmask__p2_0.1_fw"]; _r = json.load(open(f"{L}/sched_cd2_prmask__p2_0.1_fw.json"))["4"]
 FINAL["prmask"] = ("phase_retrieval", f"{_x[1]} {sg(_r['sig'], _r['told'])}", "p2fw_zband8_prmask.pt", 4, "prmask")
+# ---- 30 November 2026: ONE data-step solve per model call (the frequency-weighted variants are ablations only) ----
+for _t, _v in (("deblur_gauss", "plain"), ("inpainting", "plain"), ("deblur_nl", "plain"), ("quant", "plain"), ("onebit", "ev")):
+    _deg, _ex = [(d, e) for n, d, e, b in CAND[_t] if n == _v][0]; _s = json.load(open(f"{L}/sched_cd2_{_t}__{_v}.json"))["4"]; FINAL[_t] = (_deg, f"{_ex} {sg(_s['sig'], _s['told'])}", f"os{_t}_zband8_{_t}.pt", 4, _t)
+_x = json.load(open(f"{L}/sched_cfg_extra.json"))["prmask__p2_0.1_plain"]; _r = json.load(open(f"{L}/sched_cd2_prmask__p2_0.1_plain.json"))["4"]
+FINAL["prmask"] = ("phase_retrieval", f"{_x[1]} {sg(_r['sig'], _r['told'])}", "osprmask_zband8_prmask.pt", 4, "prmask")
 FINAL["cdp2"] = ("deblur_nl", "NEWOP=prcdp PR_MASKS=2 RHOX=0.3 PR_ISO_WARM=50 SIGS=0.1500,0.1375,0.1800,0.0900 SIGPOS=0,1,2,3 SIGTOLD=1.5", "mfC_zband8_cdp2.pt", 4, "cdp2")
 _B = "NEWOP=prdaps PRD_K=0 PRD_FINAL=0 PRD_SOFT=1 PRD_BATCH=1 PRD_OFFSET=1 PRD_TV=80"; _NET = f"{_B} PRD_INIT=netfit PRD_NET=v2k8 PRD_NETREG=0 PRD_NETR=48"; _FREE = f"{_B} PRD_INIT=regfit4 PRD_NSTART=16"
 _ND = "NEWOP=prdaps PRD_K=0 PRD_FINAL=0 PRD_SOFT=1 PRD_BATCH=1 PRD_OFFSET=1 PRD_NET=v2k8 PRD_INIT=netdirect PRD_TV=0 PRD_NETR=32"

@@ -58,7 +58,7 @@ and is up to 18 times faster than PnP-CM on nonlinear tasks.
 - P2: the bottleneck for nonlinear measurements is the data step: PnP-CM needs about 100 operator evaluations per step and 3.5 to 17 s on JPEG, nonlinear deblur, phase retrieval (Table T5).
 - P3: observation: y = f(Lx) + n covers most imaging measurements; per-coordinate exact solution (Proposition 1).
 - P4: two shared components and calibration on generated images.
-- P5: results summary (15/20 and 14/20 best PSNR; real MRI; up to 18x faster) and honest scope (data step buys speed, not accuracy; DAPS leads on 5 to 6 rows).
+- P5: results summary (best PSNR on 13/20 CelebA-HQ and 11/20 bedroom rows against five baselines; real MRI; up to 18x faster) and honest scope (data step buys speed, not accuracy; DAPS leads on 5 to 6 rows).
 - Figure 1: the class diagram: operators placed by "L distance-preserving / decomposable / none" and "preimages intervals / not".
 
 ### S2 Background (about 500 words)
@@ -240,22 +240,22 @@ Noise std 0.1 on the [-1, 1] scale for every image task.
 | Task | Measurement | Data step (exact form) | Extra solves per step | Start stage |
 |---|---|---|---|---|
 | SR x4 | bicubic kernel, stride 4 | linear closed form via SVD | 1 | none |
-| Gaussian deblur | 5-tap kernel (PnP-CM's), separable | SVD closed form, frequency-weighted | 7 | none |
-| Inpainting | random mask, 70% missing | SVD closed form, frequency-weighted | 7 | none |
+| Gaussian deblur | 5-tap kernel (PnP-CM's), separable | SVD closed form | 1 | none |
+| Inpainting | random mask, 70% missing | SVD closed form | 1 | none |
 | MRI-type 4x / 8x | per channel: FFT, random lines with 24 centre lines kept | one division per Fourier coefficient | 1 | none |
 | Linear CT 30 / 60 views | parallel beam, bilinear rotation, sum / 16 | closed form in the precomputed SVD basis | 1 | none |
 | HDR | clip(2x, -1, 1) | per-pixel nearest point (3 pieces) | 1 | none |
-| 3-bit quantisation | 8 levels of width 0.25 | per-pixel best of 8 bins, frequency-weighted | 7 | none |
-| One-bit | sign(x - tau), tau ~ U(-1, 1) known | per-pixel truncated-Gaussian mean, frequency-weighted | 7 | none |
+| 3-bit quantisation | 8 levels of width 0.25 | per-pixel best of 8 bins | 1 | none |
+| One-bit | sign(x - tau), tau ~ U(-1, 1) known | per-pixel truncated-Gaussian mean | 1 | none |
 | Tone curve | 2 ((x+1)/2)^0.4 - 1 | per-pixel scalar minimiser | 1 | none |
 | JPEG QF5 | RGB->YCbCr, chroma decimation, 8x8 DCT, quantisation, decode | intervals recovered exactly; posterior mean per DCT coefficient (belief width per DCT position x 0.35); final projection | 1 | none |
 | Blur then quantise | Q8(Gaussian blur, std 3 px, circular) | per-pixel posterior mean over 8 levels + Fourier solve | 8 alternations | none |
 | Blur then clip | clip(2 blur(x)) | per-pixel fit + Fourier solve | 8 alternations | none |
 | Nonlinear CT 30 / 60 | 10 (1 - exp(-0.25 Radon((x+1)/2))) | per-ray scalar fit + CT solve (A.5) | 1 pass | closed-form initial image: logarithm of the data, then one regularised linear solve (not required by Proposition 2; used as the first anchor) |
 | Coded diffraction | 2 |F(D_k (x+1)/2)|, 2 random phase masks | per coefficient: keep phase, magnitude (a + r|c|)/(1 + r) | 1 | mean generated image + 50 magnitude-fit passes |
-| Masked phase retrieval | |F P D x|, D in {-1,0,1} (1 in 4 kept), pad to 512 | magnitude fit per Fourier coefficient, back to kept pixels; frequency-weighted | 7 | classical multi-start solver (4 x 1000 FFT iterations); channel sign from the mean generated image |
+| Masked phase retrieval | |F P D x|, D in {-1,0,1} (1 in 4 kept), pad to 512 | magnitude fit per Fourier coefficient, back to kept pixels | 1 | classical multi-start solver (4 x 1000 FFT iterations); channel sign from the mean generated image |
 | Unmasked phase retrieval | 2 |F P (x+1)/2|, pad 256 -> 384 | magnitude fit per coefficient, inverse FFT | 1 | phase predictor inside a fit (table row); alternatives in T8 |
-| Nonlinear deblur | learned blur network (PnP-CM's) | NOT exact: fitted linear filter solved in closed form against the measurement corrected by the true operator; frequency-weighted | 7 (+1 operator call) | none |
+| Nonlinear deblur | learned blur network (PnP-CM's) | NOT exact: fitted linear filter solved in closed form against the measurement corrected by the true operator | 1 (+1 operator call) | none |
 | Real multi-coil MRI | 4 coils, line undersampling | one W x W system per image row (Proposition 5); R x R systems for regular masks | 1 | none |
 
 ### A.5 Nonlinear CT in full (`ctnl_ray_fit`, `ctnl_prox` in `mode_probe/unified.py`; decomposition `ct_svd.py`)
@@ -298,13 +298,13 @@ PSNR / LPIPS (VGG). CelebA-HQ: 107 test images. Bedroom: 58. One run per method.
 | Task | PnP-CM | PnP-CM + scalar extrapolation | DPS | DAPS | RAM | Ours |
 |---|---|---|---|---|---|---|
 | SR x4 | 27.24/0.287 | 27.45/0.284 | 24.34/0.287 | 25.47/0.414 | 28.18/0.338 | 28.28/0.297 |
-| Gaussian deblur | 28.92/0.249 | 29.02/0.246 | 25.12/0.260 | 26.60/0.340 | 30.19/0.285 | 29.98/0.253 |
-| Inpainting 70% | 29.06/0.204 | 29.31/0.204 | 27.19/0.249 | 27.56/0.299 | 29.37/0.293 | 30.29/0.207 |
+| Gaussian deblur | 28.92/0.249 | 29.02/0.246 | 25.12/0.260 | 26.60/0.340 | 30.19/0.285 | 29.69/0.273 |
+| Inpainting 70% | 29.06/0.204 | 29.31/0.204 | 27.19/0.249 | 27.56/0.299 | 29.37/0.293 | 29.98/0.205 |
 | JPEG QF5 | 26.05/0.358 | 26.46/0.355 | 24.05/0.302 | 28.15/0.259 | n/a | 27.38/0.324 |
-| Nonlinear deblur | 24.88/0.302 | 25.13/0.307 | 23.19/0.305 | 26.26/0.312 | n/a | 26.35/0.333 |
+| Nonlinear deblur | 24.88/0.302 | 25.13/0.307 | 23.19/0.305 | 26.26/0.312 | n/a | 26.25/0.337 |
 | HDR | 23.17/0.359 | 25.07/0.279 | 25.62/0.272 | 25.88/0.271 | n/a | 26.42/0.268 |
-| 3-bit quantisation | 25.51/0.284 | 30.19/0.200 | 27.75/0.260 | 25.25/0.378 | n/a | 31.31/0.182 |
-| One-bit | 19.03/0.516 | 23.16/0.447 | 28.82/0.217 | 22.38/0.512 | n/a | 30.30/0.213 |
+| 3-bit quantisation | 25.51/0.284 | 30.19/0.200 | 27.75/0.260 | 25.25/0.378 | n/a | 31.33/0.177 |
+| One-bit | 19.03/0.516 | 23.16/0.447 | 28.82/0.217 | 22.38/0.512 | n/a | 29.56/0.227 |
 | Tone curve | 27.25/0.217 | 28.83/0.187 | 27.50/0.239 | 29.62/0.245 | n/a | 33.22/0.147 |
 | Blur then quantise | 24.51/0.365 | 25.34/0.362 | 24.63/0.276 | 24.76/0.388 | n/a | 26.90/0.349 |
 | Blur then clip | 22.91/0.419 | 23.18/0.423 | 22.57/0.333 | 27.00/0.276 | n/a | 24.67/0.387 |
@@ -314,25 +314,26 @@ PSNR / LPIPS (VGG). CelebA-HQ: 107 test images. Bedroom: 58. One run per method.
 | Nonlinear CT, 30 views | 23.93/0.355 | 24.06/0.349 | 24.15/0.278 | 27.65/0.264 | n/a | 27.47/0.292 |
 | MRI-type sampling, 4x | 28.44/0.252 | 29.40/0.224 | 27.00/0.249 | 30.04/0.251 | 29.29/0.300 | 31.42/0.189 |
 | MRI-type sampling, 8x | 26.13/0.302 | 26.46/0.292 | 25.70/0.257 | 28.76/0.267 | 25.81/0.399 | 27.89/0.293 |
-| Masked phase retrieval | 22.93/0.463 (8 calls) | 24.02/0.416 | 24.79/0.308 | 27.03/0.318 | n/a | 28.57/0.270 |
+| Masked phase retrieval | 22.93/0.463 (8 calls) | 24.02/0.416 | 24.79/0.308 | 27.03/0.318 | n/a | 28.19/0.276 |
 | Coded diffraction, 2 masks | 28.65/0.186 | 31.36/0.176 | 31.28/0.193 | 26.73/0.318 | n/a | 34.45/0.126 |
 | Unmasked phase retrieval | 13.49/0.795 | 13.77/0.758 | 13.43/0.643 | 26.70/0.308 | n/a | 24.63/0.362 (4 calls); 25.69/0.317 (8 calls) |
 
-Best PSNR: ours 14 rows; DAPS 5 (JPEG, blur then clip, nonlinear CT 30, MRI-type 8x, unmasked phase retrieval); RAM 1 (Gaussian deblur).
+Best PSNR: ours 13 rows; DAPS 6 (JPEG, nonlinear deblur by 0.01 dB, blur then clip, nonlinear CT 30, MRI-type 8x, unmasked phase retrieval); RAM 1 (Gaussian deblur).
+All rows use one data-step solve per model call, except the two blur tasks (8 passes).
 RAM takes linear operators only (n/a elsewhere).
 
 ### T2 LSUN bedroom
 
 | Task | PnP-CM | PnP-CM + scalar extrapolation | DPS | DAPS | RAM | Ours |
 |---|---|---|---|---|---|---|
-| SR x4 | 23.89/0.375 | 24.35/0.368 | 21.22/0.429 | 22.07/0.542 | 24.96/0.381 | 24.81/0.362 |
-| Gaussian deblur | 25.83/0.308 | 25.85/0.305 | 21.98/0.372 | 22.84/0.505 | 27.42/0.290 | 26.71/0.283 |
-| Inpainting 70% | 25.77/0.264 | 25.86/0.264 | 24.54/0.330 | 25.67/0.318 | 26.90/0.309 | 27.08/0.244 |
+| SR x4 | 23.89/0.375 | 24.35/0.368 | 21.22/0.429 | 22.07/0.542 | 24.96/0.381 | 24.76/0.355 |
+| Gaussian deblur | 25.83/0.308 | 25.85/0.305 | 21.98/0.372 | 22.84/0.505 | 27.42/0.290 | 26.46/0.291 |
+| Inpainting 70% | 25.77/0.264 | 25.86/0.264 | 24.54/0.330 | 25.67/0.318 | 26.90/0.309 | 26.82/0.263 |
 | JPEG QF5 | 23.80/0.403 | 24.61/0.384 | 20.73/0.451 | 26.23/0.313 | n/a | 25.35/0.359 |
-| Nonlinear deblur | 23.53/0.356 | 23.65/0.366 | 21.45/0.411 | 25.18/0.328 | n/a | 24.08/0.392 |
+| Nonlinear deblur | 23.53/0.356 | 23.65/0.366 | 21.45/0.411 | 25.18/0.328 | n/a | 24.00/0.400 |
 | HDR | 22.93/0.301 | 25.26/0.236 | 15.05/0.521 | 25.49/0.260 | n/a | 26.03/0.231 |
 | 3-bit quantisation | 25.71/0.283 | 29.67/0.209 | 25.01/0.338 | 25.13/0.372 | n/a | 31.17/0.166 |
-| One-bit | 16.05/0.653 | 19.99/0.572 | 26.34/0.261 | 19.92/0.560 | n/a | 28.41/0.236 |
+| One-bit | 16.05/0.653 | 19.99/0.572 | 26.34/0.261 | 19.92/0.560 | n/a | 27.52/0.285 |
 | Tone curve | 25.35/0.234 | 27.47/0.210 | 23.81/0.351 | 28.50/0.282 | n/a | 31.92/0.173 |
 | Blur then quantise | 22.47/0.474 | 22.66/0.475 | 21.45/0.403 | 21.75/0.562 | n/a | 23.90/0.410 |
 | Blur then clip | 21.37/0.467 | 21.56/0.486 | 12.28/0.614 | 24.50/0.373 | n/a | 22.60/0.442 |
@@ -342,11 +343,12 @@ RAM takes linear operators only (n/a elsewhere).
 | Nonlinear CT, 30 views | 20.91/0.488 | 21.12/0.488 | 19.32/0.470 | 23.85/0.403 | n/a | 24.10/0.380 |
 | MRI-type sampling, 4x | 26.52/0.254 | 27.01/0.249 | 24.54/0.330 | 28.47/0.256 | 27.11/0.295 | 28.60/0.218 |
 | MRI-type sampling, 8x | 24.05/0.334 | 24.28/0.340 | 23.18/0.343 | 26.44/0.291 | 24.06/0.405 | 25.19/0.331 |
-| Masked phase retrieval | 21.97/0.453 | 21.63/0.463 | 22.19/0.418 | 24.52/0.383 | n/a | 24.74/0.386 |
+| Masked phase retrieval | 21.97/0.453 | 21.63/0.463 | 22.19/0.418 | 24.52/0.383 | n/a | 25.37/0.346 |
 | Coded diffraction, 2 masks | 28.18/0.186 | 30.68/0.176 | 30.02/0.201 | 26.86/0.302 | n/a | 34.92/0.102 |
 | Unmasked phase retrieval | 13.65/0.765 | 14.02/0.729 | 9.98/0.740 | 20.06/0.457 | n/a | 16.85/0.594 (4 calls); 16.96/0.567 (8 calls) |
 
-Best PSNR: ours 12 rows; DAPS 6 (JPEG, nonlinear deblur, blur then clip, linear CT 30, MRI-type 8x, unmasked phase retrieval); RAM 2 (SR, Gaussian deblur).
+Best PSNR: ours 11 rows; DAPS 6 (JPEG, nonlinear deblur, blur then clip, linear CT 30, MRI-type 8x, unmasked phase retrieval); RAM 3 (SR, Gaussian deblur, inpainting by 0.08 dB).
+Masked phase retrieval on bedroom: all methods scored with channel signs fixed by the truth (ours as produced: 19.06; signs right on 37 of 58 images).
 
 ### T3 Real multi-coil MRI, M4Raw (40 brain slices, 0.3 T, T2; PSNR / SSIM; 4 model calls for PnP-CM and ours, 1 pass for RAM)
 
@@ -462,6 +464,27 @@ Schedules were tuned with the tilt on (favours the tilt over white and matched n
 Failures to report: wrap-around sensor 9.47 dB; unpadded Fourier magnitudes 13.3 dB; active-set blur then clip 21.30.
 **[open]** Component ablation in the final protocol (data step; + tilt; + scalar combination; + bands; + data-fit term) on all tasks.
 
+
+**Since 30 November the main tables T1 and T2 use one solve per step; T9 is now the record of what the 7-solve refinement added.**
+
+#### Switch summary
+
+| Row | CelebA-HQ: 7 solves -> 1 solve | Bedroom: 7 solves -> 1 solve |
+|---|---|---|
+| SR x4 | (already 1 solve) | 24.81/0.362 -> 24.76/0.355 |
+| Gaussian deblur | 29.98/0.253 -> 29.69/0.273 | 26.71/0.283 -> 26.46/0.291 |
+| Inpainting | 30.29/0.207 -> 29.98/0.205 | 27.08/0.244 -> 26.82/0.263 |
+| Nonlinear deblur | 26.35/0.333 -> 26.25/0.337 | 24.08/0.392 -> 24.00/0.400 |
+| 3-bit quantisation | 31.31/0.182 -> 31.33/0.177 | (already 1 solve) |
+| One-bit | 30.30/0.213 -> 29.56/0.227 | 28.41/0.236 -> 27.52/0.285 |
+| Masked phase retrieval | 28.57/0.270 -> 28.19/0.276 | 24.74/0.386 (reduction to inpainting) -> 25.37/0.346 (in-class step) |
+
+Masked phase retrieval scoring: on bedroom every method, ours included, is scored with the channel signs fixed by the truth; as produced ours is 19.06 (all three signs
+right on 37 of 58 images: the mean of generated bedroom images is a weak sign prior). On CelebA-HQ ours is scored as produced (28.19; 28.72/0.263 with the signs fixed;
+signs right on 104 of 107), the baselines with the signs fixed.
+Best PSNR after the switch: CelebA-HQ ours 13, DAPS 6, RAM 1; bedroom ours 11, DAPS 6, RAM 3 (inpainting: RAM 26.90 against ours 26.82).
+Idle-GPU time per image with one solve (30 November, GPU otherwise idle): SR, Gaussian deblur, inpainting, quantisation, one-bit 0.19 s; nonlinear deblur 0.20 s;
+masked phase retrieval 1.25 s (loop 0.19 s).
 
 ### T9 One data-step solve per model call (30 November, `one_solve.py`; CelebA-HQ, each variant with its own schedule tuned on generated images and refitted weights)
 
