@@ -626,3 +626,19 @@ The start image is the bottleneck: about 16.1 dB on test for all three starts; t
 celeba: mri4 DPS 27.00/0.249, DAPS 30.04/0.251; mri8 DPS 25.70/0.257, DAPS 28.76/0.267; cdp2 DPS 31.28/0.193, DAPS 26.73/0.318; ct30 DAPS with lr 3e-6: 29.67/0.230.
 bedroom: mri4 DPS 24.54/0.330, DAPS 28.47/0.256; mri8 DPS 23.18/0.343, DAPS 26.44/0.291; cdp2 DPS 30.02/0.201, DAPS 26.86/0.302; ct30 DAPS with lr 3e-6: 26.97/0.276; phase_retrieval DPS 9.98/0.740, DAPS 20.06/0.457.
 Complete tables: FINAL_TABLES.md.
+
+# One data-step solve per model call (2026-11-30)
+
+### T9 One data-step solve per model call (30 November, `one_solve.py`; CelebA-HQ, each variant with its own schedule tuned on generated images and refitted weights)
+
+| Task | One solve per step | Final configuration |
+|---|---|---|
+| deblur_gauss | 29.69/0.273 | 29.98/0.253 (7 solves) |
+| inpainting | 29.98/0.205 | 30.29/0.207 (7 solves) |
+| deblur_nl | 26.25/0.337 | 26.35/0.333 (7 solves) |
+| quant | 31.33/0.177 | 31.31/0.182 (7 solves) |
+| onebit | 29.56/0.227 | 30.30/0.213 (7 solves) |
+| prmask | 28.19/0.276 | 28.57/0.270 (7 solves) |
+| blurclip | 23.22/0.428 | 24.67/0.387 (8 passes) |
+
+Blur then quantise with one pass: 26.25/0.369 (final 26.90/0.349). The frequency-weighted refinement (7 solves) buys 0.0 to 0.74 dB; the alternation on the blur tasks buys 0.65 and 1.45 dB.

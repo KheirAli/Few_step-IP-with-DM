@@ -462,6 +462,21 @@ Schedules were tuned with the tilt on (favours the tilt over white and matched n
 Failures to report: wrap-around sensor 9.47 dB; unpadded Fourier magnitudes 13.3 dB; active-set blur then clip 21.30.
 **[open]** Component ablation in the final protocol (data step; + tilt; + scalar combination; + bands; + data-fit term) on all tasks.
 
+
+### T9 One data-step solve per model call (30 November, `one_solve.py`; CelebA-HQ, each variant with its own schedule tuned on generated images and refitted weights)
+
+| Task | One solve per step | Final configuration |
+|---|---|---|
+| deblur_gauss | 29.69/0.273 | 29.98/0.253 (7 solves) |
+| inpainting | 29.98/0.205 | 30.29/0.207 (7 solves) |
+| deblur_nl | 26.25/0.337 | 26.35/0.333 (7 solves) |
+| quant | 31.33/0.177 | 31.31/0.182 (7 solves) |
+| onebit | 29.56/0.227 | 30.30/0.213 (7 solves) |
+| prmask | 28.19/0.276 | 28.57/0.270 (7 solves) |
+| blurclip | 23.22/0.428 | 24.67/0.387 (8 passes) |
+
+Blur then quantise with one pass: 26.25/0.369 (final 26.90/0.349). The frequency-weighted refinement (7 solves) buys 0.0 to 0.74 dB; the alternation on the blur tasks buys 0.65 and 1.45 dB.
+
 ---------------------------------------------------------------------------------------------------------------------------------
 
 ## 8. Experimental details and threats to validity
