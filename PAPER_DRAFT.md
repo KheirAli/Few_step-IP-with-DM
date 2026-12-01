@@ -271,9 +271,17 @@ for singular values above 1e-3 of the largest (rank 9,574 of 10,920 for 30 views
 
 **Data step at each of the 4 model calls** (anchor v, penalty rho, coupling mu):
 1. Line integrals of the current image: p = alpha R((z + 1)/2), z = v.
-2. Per ray i (all rays independent): s_i = argmin_{s >= 0} phi_i(s), phi_i(s) = 1/2 (G (1 - e^{-s}) - y_i)^2 + mu/2 (s - p_i)^2. phi_i is smooth but not convex
-   (its second derivative G e^{-s} (2 G e^{-s} - G + y_i) + mu can be negative), so the global minimiser is taken as: best of 66 candidates (65 grid points on
-   [0, 8] and p_i itself), then 6 safeguarded Newton steps (curvature floored at mu/4, step clipped to 0.07, s >= 0). Fixed cost, no data-dependent stopping.
+2. Per ray i (all rays independent): s_i = argmin_{s >= 0} g_i(s), g_i(s) = 1/2 (G (1 - e^{-s}) - y_i)^2 + mu/2 (s - p_i)^2. g_i is smooth but not convex.
+   **Certified global solver (since 30 November; `CTNL_SOLVER=exact`, default).** With t = e^{-s}: g' = G (G - y) t - G^2 t^2 + mu (s - p) and
+   g'' = 2 G^2 t^2 - G (G - y) t + mu, a quadratic in t with roots t_+- = ((G - y) +- sqrt((G - y)^2 - 8 mu)) / (4G). Hence g' is increasing on [0, s_a],
+   decreasing on [s_a, s_b] and increasing on [s_b, inf), s_a = -log t_+, s_b = -log t_- (clamped to >= 0); if (G - y)^2 <= 8 mu or y >= G the problem is convex
+   (s_a = s_b = 0). A local minimum is the root of g' on an increasing piece or the boundary s = 0, so there are at most two; each root is isolated by bisection of a
+   monotone function on a bracket that is known in advance (upper end p + G(|G - y| + G)/mu + 1), 50 halvings in double precision, and the better of the two is
+   returned. No grid, no Newton step, no starting point; global optimality follows from the monotonicity argument.
+   *Checked on 2 million random rays:* objective within 1e-14 of a 200,001-point brute-force search; 19.7% of rays have two local minima at mu = 1. The previous
+   routine (66 candidates + 6 Newton steps) missed the global minimum by more than 1e-4 on 0.009% of rays.
+   *Effect on results:* none at the reported precision (27.47/0.292 and 28.73/0.254 on CelebA-HQ; 24.10/0.380 and 25.46/0.319 on bedroom, all unchanged), and no
+   change in time (0.27 / 0.33 s per image for 30 / 60 views with either routine, same idle GPU, same session).
 3. Linear solve: z = argmin mu/2 ||h R z + c0 - s||^2 + rho/2 ||z - v||^2. With v^ = V^T v and one back-projection b = V^T R^T (s - c0), per channel:
    z = v + V [ (mu h b + rho v^) / (mu h^2 S^2 + rho) - v^ ]   (components outside the stored subspace keep the value of v).
 One pass of 1-3 per model call (mu = 1). The 4-pass version repeats 1-3 with mu increasing from 0.5 to 32 and z re-used in step 1.
@@ -281,7 +289,7 @@ One pass of 1-3 per model call (mu = 1). The 4-pass version repeats 1-3 with mu 
 **Settings (chosen on generated images).** Penalty rho_n = 0.03 x PnP-CM's schedule; noise levels 0.90, 0.45, 0.594, 0.165; told-level factor 1.5; tilt 0.5; band
 combination fitted on 128 generated images. Bedroom: the same settings, weights refitted.
 
-**Exactness.** Steps 2 and 3 are each exact for their sub-problem. One pass is not the exact minimiser of the joint problem: the Hessians of the two terms do not
+**Exactness.** Step 2 is globally optimal per ray (certified); step 3 is an exact formula on the stored subspace (singular values below 1e-3 of the largest are dropped). One pass is not the exact minimiser of the joint problem: the Hessians of the two terms do not
 commute (measured commutator 0.017 / 0.056; 0.0000 for linear CT). Four passes gain 0.11 to 0.15 dB over one pass.
 
 **Poisson variant.** Counts n_i ~ Poisson(I_0 e^{-s_i}): step 2 has a closed form with the Lambert W function,

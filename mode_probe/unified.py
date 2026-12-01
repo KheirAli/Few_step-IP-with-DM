@@ -687,7 +687,28 @@ def ctnl_ray_fit(y):
     minimiser is found the same way as for clipping / quantisation: evaluate candidates (a grid plus p itself), keep the best, polish with Newton."""
     grid = torch.linspace(0.0, 8.0, 65, device=y.device).view(65, 1, 1, 1, 1)
 
+    def pw_exact(p, mu):
+        """CERTIFIED GLOBAL minimiser (CTNL_SOLVER=exact, default).  With t = e^{-s}:  g'(s) = G(G-y)t - G^2 t^2 + mu(s-p),  g''(s) = 2G^2 t^2 - G(G-y)t + mu,
+        a quadratic in t with roots t+- = ((G-y) +- sqrt((G-y)^2 - 8mu)) / (4G).  So g' is increasing on [0, s_a], decreasing on [s_a, s_b], increasing on
+        [s_b, inf) with s_a = -log t+, s_b = -log t- (both clamped to >= 0; if there are no real roots, g is convex and s_a = s_b = 0).  A local minimum can only
+        be the root of g' on an increasing piece or the boundary s = 0.  Each root is isolated by bisection of a monotone function (no grid, no Newton, no
+        starting point); the global minimiser is the better of the two.  50 halvings in float64 = machine precision."""
+        mu = float(mu); y64 = y.double(); p64 = p.double(); G = CT_GAIN; a_ = G - y64; disc = a_ * a_ - 8.0 * mu; ok = (disc > 0) & (a_ > 0); sq = disc.clamp(min=0).sqrt()
+        tp = ((a_ + sq) / (4 * G)).clamp(min=1e-300, max=1.0); tm = ((a_ - sq) / (4 * G)).clamp(min=1e-300, max=1.0)
+        sa = torch.where(ok, -torch.log(tp), torch.zeros_like(p64)); sb = torch.where(ok, -torch.log(tm), torch.zeros_like(p64))
+        hi = p64.clamp(min=0) + G * (a_.abs() + G) / mu + 1.0                      # g' > 0 beyond this point
+        dg = lambda s_: (lambda t_: G * a_ * t_ - G * G * t_ * t_ + mu * (s_ - p64))(torch.exp(-s_)); gv = lambda s_: 0.5 * (G * (1 - torch.exp(-s_)) - y64) ** 2 + 0.5 * mu * (s_ - p64) ** 2
+        def bis(lo, up):
+            for _ in range(50):
+                m_ = 0.5 * (lo + up); pos = dg(m_) > 0; up = torch.where(pos, m_, up); lo = torch.where(pos, lo, m_)
+            return 0.5 * (lo + up)
+        r1 = bis(torch.zeros_like(p64), sa); r3 = bis(sb, torch.maximum(hi, sb + 1.0)); out = torch.where(gv(r1) <= gv(r3), r1, r3)
+        state["ctnl_two"] = float((ok & (sb > sa) & (dg(sa) > 0) & (dg(sb) < 0) & (dg(torch.zeros_like(p64)) < 0)).float().mean())   # share of rays with two local minima
+        return out.to(p.dtype)
+
     def pw(p, mu):
+        if os.environ.get("CTNL_SOLVER", "exact") == "exact":
+            return pw_exact(p, mu)
         mu = float(mu); c = torch.cat([grid.expand(65, *p.shape), p.clamp(min=0)[None]], 0)
         obj = 0.5 * (CT_GAIN * (1 - torch.exp(-c)) - y[None]) ** 2 + 0.5 * mu * (c - p[None]) ** 2
         sb = torch.gather(c, 0, obj.argmin(0, keepdim=True))[0]

@@ -9,7 +9,7 @@ for t in ("sr_bicubic", "deblur_gauss", "inpainting", "deblur_nl", "hdr", "quant
 c = _ch["jpeg"]; FINAL["jpeg"] = ("jpeg", f"JPROJ=1 JCOLD=1 JEV=use JEVS=0.35 JEVFILE={os.path.realpath(L + '/jpeg_ev_table.json')} JFINAL=1 {sg(c['sig'], c['told'])}", "jz_zband8_jpeg.pt", 4, "jpeg")
 c = _ch["blurq"]; FINAL["blurq"] = ("deblur_nl", f"NEWOP=blurq SPLIT_EV=0.3 {sg(c['sig'], c['told'])}", "bqrT_zband8_blurq.pt", 4, "blurq")
 for R in (4, 8): c = _chm[f"mri{R}"]; FINAL[f"mri{R}"] = ("deblur_nl", f"NEWOP=mri MRI_R={R} RHOX=1 {sg(c['sig'], c['told'])}", f"clnmmri{R}_zband8_mri{R}.pt", 4, f"mri{R}")
-for K in (30, 60): FINAL[f"ctnl{K}"] = ("deblur_nl", f"NEWOP=ctnl CT_K={K} RHOX=0.03 CTNL_N=1 CTNL_MU=1 SIGS=0.9000,0.4500,0.5940,0.1650 SIGPOS=0,1,2,3 SIGTOLD=1.5", f"ctnlO{K}_zband8_ctnl{K}.pt", 4, f"ctnl{K}")
+for K in (30, 60): FINAL[f"ctnl{K}"] = ("deblur_nl", f"NEWOP=ctnl CT_K={K} RHOX=0.03 CTNL_N=1 CTNL_MU=1 CTNL_SOLVER=exact SIGS=0.9000,0.4500,0.5940,0.1650 SIGPOS=0,1,2,3 SIGTOLD=1.5", f"ctx{K}_zband8_ctnl{K}.pt", 4, f"ctnl{K}")
 _x = json.load(open(f"{L}/sched_cfg_extra.json"))["prmask__p2_0.1_fw"]; _r = json.load(open(f"{L}/sched_cd2_prmask__p2_0.1_fw.json"))["4"]
 FINAL["prmask"] = ("phase_retrieval", f"{_x[1]} {sg(_r['sig'], _r['told'])}", "p2fw_zband8_prmask.pt", 4, "prmask")
 # ---- 30 November 2026: ONE data-step solve per model call (the frequency-weighted variants are ablations only) ----

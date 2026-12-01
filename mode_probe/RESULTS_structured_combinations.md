@@ -642,3 +642,10 @@ Complete tables: FINAL_TABLES.md.
 | blurclip | 23.22/0.428 | 24.67/0.387 (8 passes) |
 
 Blur then quantise with one pass: 26.25/0.369 (final 26.90/0.349). The frequency-weighted refinement (7 solves) buys 0.0 to 0.74 dB; the alternation on the blur tasks buys 0.65 and 1.45 dB.
+
+# Nonlinear CT: certified global per-ray solver (2026-11-30, `CTNL_SOLVER=exact`)
+
+g'' is a quadratic in t = exp(-s), so g' has at most three monotone pieces; the roots on the two increasing pieces are isolated by bisection (50 halvings, float64)
+and the better one is returned. 2M random rays: objective within 1e-14 of brute force; two local minima on 19.7% of rays (mu = 1); the old grid + Newton routine was
+worse by more than 1e-4 on 0.009% of rays (worst 0.055). Test results identical to the old routine: CelebA-HQ 27.47/0.292 (30 views), 28.73/0.254 (60);
+bedroom 24.10/0.380, 25.46/0.319. Time per image 0.27 / 0.33 s with either routine (idle GPU, same session).
