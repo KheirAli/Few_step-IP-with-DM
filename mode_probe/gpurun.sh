@@ -4,7 +4,8 @@
 log=$1; shift
 for try in $(seq 1 60); do
   sleep $((RANDOM % 10))
-  g=$(nvidia-smi --query-gpu=index,memory.used,memory.total --format=csv,noheader,nounits | awk -F', ' -v m=${MINFREE:-7000} -v allow=" ${GPULIST:-0 1 2 3 4 5 6 7} " '{f=$3-$2; if (index(allow," "$1" ") && f>m && f>best){best=f; b=$1}} END{print b}')
+  # a RANDOM allowed GPU among those with enough free memory (jobs launched together would otherwise all pick the same "most free" GPU)
+  g=$(nvidia-smi --query-gpu=index,memory.used,memory.total --format=csv,noheader,nounits | awk -F', ' -v m=${MINFREE:-7000} -v allow=" ${GPULIST:-0 1 2 3 4 5 6 7} " -v r=$RANDOM '{f=$3-$2; if (index(allow," "$1" ") && f>m) q[n++]=$1} END{if (n) print q[r % n]}')
   if [ -z "$g" ]; then sleep 60; continue; fi
   CUDA_VISIBLE_DEVICES=$g "$@" > $log 2>&1
   grep -q "OutOfMemoryError\|CUDA out of memory\|CUDA error" $log || exit 0

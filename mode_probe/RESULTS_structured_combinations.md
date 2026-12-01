@@ -649,3 +649,62 @@ g'' is a quadratic in t = exp(-s), so g' has at most three monotone pieces; the 
 and the better one is returned. 2M random rays: objective within 1e-14 of brute force; two local minima on 19.7% of rays (mu = 1); the old grid + Newton routine was
 worse by more than 1e-4 on 0.009% of rays (worst 0.055). Test results identical to the old routine: CelebA-HQ 27.47/0.292 (30 views), 28.73/0.254 (60);
 bedroom 24.10/0.380, 25.46/0.319. Time per image 0.27 / 0.33 s with either routine (idle GPU, same session).
+
+# Ablations on the final configurations (2026-12-01)
+
+### T10 Component ablation on the final one-solve configurations (1 December, `ablate_components.py`; CelebA-HQ, 107 images)
+
+Each arm changes one component; schedule kept; combination weights refitted on 128 generated images for the arm.
+
+| Task | Full (ours) | White noise (no tilt) | No combination | Scalar weights (LLE) | 8 bands, no data-fit term |
+|---|---|---|---|---|---|
+| sr_bicubic | 28.28/0.297 | 27.69/0.306 | 27.47/0.334 | 28.06/0.324 | 28.21/0.306 |
+| deblur_gauss | 29.69/0.273 | 29.25/0.258 | 29.01/0.311 | 29.42/0.286 | 29.64/0.281 |
+| inpainting | 29.98/0.205 | 29.66/0.204 | 29.29/0.225 | 29.55/0.220 | 29.97/0.208 |
+| deblur_nl | 26.25/0.337 | 25.66/0.331 | 26.04/0.373 | 26.01/0.357 | 26.22/0.338 |
+| hdr | 26.42/0.268 | 25.51/0.277 | 23.69/0.404 | 26.03/0.283 | 26.24/0.271 |
+| quant | 31.33/0.177 | 30.72/0.189 | 29.51/0.214 | 30.84/0.184 | 31.31/0.176 |
+| onebit | 29.56/0.227 | 28.43/0.261 | 26.70/0.283 | 27.76/0.278 | 29.45/0.231 |
+| gamma | 33.22/0.147 | 32.63/0.156 | 29.39/0.178 | 31.82/0.178 | 33.09/0.149 |
+| blurclip | 24.67/0.387 | 23.89/0.399 | 24.32/0.404 | 24.44/0.413 | 24.56/0.390 |
+| ct30 | 30.03/0.223 | 28.34/0.290 | 29.47/0.213 | 29.46/0.228 | 29.98/0.228 |
+| ct60 | 32.25/0.171 | 31.31/0.199 | 30.69/0.160 | 31.78/0.165 | 32.19/0.175 |
+| jpeg | 27.38/0.324 | 26.57/0.335 | 25.41/0.407 | 27.15/0.335 | 27.32/0.334 |
+| blurq | 26.90/0.349 | 25.93/0.365 | 25.41/0.400 | 26.34/0.390 | 26.88/0.349 |
+| mri4 | 31.42/0.189 | 29.94/0.232 | 30.42/0.180 | 30.66/0.187 | 31.31/0.187 |
+| mri8 | 27.89/0.293 | 26.65/0.303 | 27.37/0.289 | 27.42/0.296 | 27.77/0.294 |
+| ctnl30 | 27.47/0.292 | 26.20/0.320 | 27.03/0.282 | 26.66/0.295 | 27.42/0.296 |
+| ctnl60 | 28.73/0.254 | 27.51/0.289 | 27.68/0.244 | 27.93/0.251 | 28.59/0.253 |
+| prmask | 28.19/0.276 | 27.84/0.282 | 27.67/0.298 | 27.59/0.316 | 28.11/0.281 |
+| cdp2 | 34.45/0.126 | 33.96/0.126 | 32.57/0.144 | 33.72/0.132 | 34.48/0.122 |
+| pr_unmasked_noniter_4 | 23.63/0.377 | 22.82/0.404 | 23.08/0.381 | 23.30/0.377 | 23.63/0.374 |
+
+Gain of the full method (PSNR): over white noise 0.32 to 1.69 dB (all 20 rows); over no combination 0.21 to 3.83 dB (all 20 rows; LPIPS is better WITHOUT the
+combination on the CT and MRI-type rows); over scalar weights 0.22 to 1.80 dB (all 20 rows); over bands without the data-fit term -0.03 to 0.18 dB.
+**The data-fit term adds at most 0.18 dB; almost all of the combination's gain over scalar weights comes from the frequency bands.**
+
+### T11 Statistical view: per-coordinate posterior mean against the minimiser (1 December, `ablate_pm.py`)
+
+Belief-width factor chosen on generated images (scores of the four candidates, generated images 128:176):
+PMSEL hdr: x0.03: 27.01/0.247 | x0.1: 27.37/0.240 | x0.3: 27.67/0.230 | x1: 27.45/0.232 || chosen x0.3
+PMSEL quant: x0.03: 31.59/0.187 | x0.1: 31.87/0.177 | x0.3: 31.86/0.176 | x1: 31.38/0.194 || chosen x0.1
+PMSEL gamma: x0.03: 32.28/0.169 | x0.1: 32.49/0.152 | x0.3: 32.46/0.146 | x1: 31.93/0.147 || chosen x0.1
+PMSEL blurclip: x0.03: 25.80/0.364 | x0.1: 26.15/0.355 | x0.3: 26.39/0.351 | x1: 26.38/0.352 || chosen x0.3
+PMSEL ctnl30: x0.03: 27.01/0.327 | x0.1: 27.55/0.305 | x0.3: 27.75/0.295 | x1: 27.82/0.287 || chosen x1
+PMSEL ctnl60: x0.03: 28.45/0.281 | x0.1: 28.80/0.256 | x0.3: 28.84/0.252 | x1: 28.84/0.248 || chosen x1
+
+| Task | Minimiser / nearest point | Posterior mean | Final method uses |
+|---|---|---|---|
+| hdr | 26.42/0.268 | 25.61/0.292 (width x0.3) | minimiser |
+| quant | 31.33/0.177 | 31.12/0.202 (width x0.1) | minimiser |
+| gamma | 33.22/0.147 | 33.12/0.151 (width x0.1) | minimiser |
+| blurclip | 24.67/0.387 | 24.64/0.388 (width x0.3) | minimiser |
+| ctnl30 | 27.47/0.292 | 27.41/0.295 (width x1) | minimiser |
+| ctnl60 | 28.73/0.254 | 28.68/0.257 (width x1) | minimiser |
+| onebit | 27.61/0.296 | 29.56/0.227 | posterior mean |
+| jpeg | 27.01/0.332 | 27.38/0.324 | posterior mean |
+| blurq | 26.62/0.351 | 26.90/0.349 | posterior mean |
+
+The posterior mean helps where the measurement is coarse (one-bit +1.95 dB, JPEG +0.37, blur then quantise +0.28) and does not help where the minimiser is
+already informative (HDR -0.81, quantisation -0.21, tone curve -0.10, blur then clip, nonlinear CT within 0.06 dB). The final method's choices agree with this on
+all nine tasks. Not covered: magnitude measurements (no posterior-mean formula implemented); linear tasks (minimiser = posterior mean).

@@ -2153,6 +2153,16 @@ def hio_init(A_funcs, y, beta=0.9):
     return z
 
 
+def pm_point_prox(y):
+    """Statistical view for pointwise operators (PMPOINT=1, SPLIT_EV = width factor): per-pixel POSTERIOR MEAN under the belief N(v, SPLIT_EV sigma_y^2 / rho) and the
+    likelihood through f, in place of the per-pixel minimiser."""
+    f_ = {"hdr": lambda s_: (2 * s_).clamp(-1.0, 1.0), "quant": _q8, "gamma": lambda s_: 2 * ((s_.clamp(-1.0, 1.0) + 1) / 2 + 1e-4) ** _GAM - 1}[NEWOP]; pw_ = ev_fit(f_, y)
+    return lambda v, rho: pw_(v, max(float(rho), 1e-6)).clamp(-1.0, 1.0)
+
+
+PMPOINT = os.environ.get("PMPOINT", "") == "1"
+
+
 def nl_entry(y, model, A_funcs, betas, iN, gamma, deltas, rhos, mu_0, classes, args, config, **kw):
     state["args"] = args
     dev = y.device; _reseed(); torch.cuda.synchronize(); t_entry = time.time()
@@ -2358,6 +2368,8 @@ def nl_entry(y, model, A_funcs, betas, iN, gamma, deltas, rhos, mu_0, classes, a
             state["terr"] = float((t_ - A_funcs.t).abs().mean())
         else:
             Pb.prox = blind_prox(y, os.environ.get("BLINDK", "est"), A_funcs); w0 = y.clamp(-1.0, 1.0)
+        if PMPOINT and SPLIT_EV > 0 and NEWOP in ("quant", "gamma") and SOLVER != "repo":
+            Pb.prox = pm_point_prox(y)
         x, rec, xf = unified(Pb, model, w0.clone(), w0.clone(), sched)
         torch.cuda.synchronize(); rec["time_total"] = time.time() - t_entry
         if state["gt"] is not None:
@@ -2382,7 +2394,7 @@ def nl_entry(y, model, A_funcs, betas, iN, gamma, deltas, rhos, mu_0, classes, a
             pred = ((mu_ + c_ @ U_).view(1, 3, 256, 256) * 2 - 1); hi = y >= 1.0 - 2 * SIGY; lo_ = y <= -1.0 + 2 * SIGY
             z0 = torch.where(hi, pred.clamp(0.5, 1.0), torch.where(lo_, pred.clamp(-1.0, -0.5), z0))
         if os.environ.get("HDRX", "0") == "1":
-            Pb.prox = hdr_prox(y)
+            Pb.prox = pm_point_prox(y) if (PMPOINT and SPLIT_EV > 0) else hdr_prox(y)
         if os.environ.get("GENERIC", ""):
             Pb.prox = blackbox_pointwise_prox(A_funcs.A, y)
         x, rec, xf = unified(Pb, model, z0.clone(), z0.clone() if os.environ.get("HDRWARM", "1") == "1" else torch.zeros_like(z0), sched)
