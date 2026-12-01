@@ -880,10 +880,20 @@ def blind_prox(y, mode, A_funcs):
 
 def hdr_prox(y):
     """Exact minimiser, pixel by pixel, of  (1/2)(clip(2z) - y)^2 + (rho/2)(z - v)^2  - the TRUE data-fit, no iterations."""
+    _HC = {}; cl_ = y.abs() >= 1.0 - 2 * SIGY                  # pixels whose measurement is saturated (read off the measurement)
+
     def prox(v, rho):
+        k_ = str(state.get("step", (0, 1))[0])
+        if CALW and state["gt"] is not None and not EVFIT:      # calibration run: squared error of the anchor, separately on saturated and unsaturated pixels
+            e2_ = (v - state["gt"].to(v.device)) ** 2; f_ = os.path.abspath(f"../mode_probe/cal/{CALW}_hdr.json"); T_ = json.load(open(f_)) if os.path.exists(f_) else {}
+            a_ = T_.setdefault(k_, [0.0, 0.0, 0.0, 0.0]); a_[0] += float(e2_[cl_].sum()); a_[1] += float(cl_.sum()); a_[2] += float(e2_[~cl_].sum()); a_[3] += float((~cl_).sum()); json.dump(T_, open(f_, "w"))
         if EVFIT:
             # posterior mean under the belief N(v, s^2): three pieces (clipped low, unclipped, clipped high), each a truncated Gaussian
-            sd = s_cal(); sy2 = SIGY ** 2; pr = 4 / sy2 + 1 / sd ** 2; mu = (2 * y / sy2 + v / sd ** 2) / pr; sm = pr ** -0.5
+            sd = s_cal(); sy2 = SIGY ** 2
+            if os.environ.get("HDRCLS") and CALU:                # belief width measured on generated images separately for saturated and unsaturated pixels
+                if "t" not in _HC: _HC["t"] = json.load(open(os.path.abspath(f"../mode_probe/cal/{CALU}_hdr.json")))
+                a_ = _HC["t"].get(k_, _HC["t"][max(_HC["t"], key=int)]); sd = EVS * torch.where(cl_, torch.full_like(v, (a_[0] / max(a_[1], 1)) ** 0.5), torch.full_like(v, (a_[2] / max(a_[3], 1)) ** 0.5))
+            sy2 = SIGY ** 2; pr = 4 / sy2 + 1 / sd ** 2; mu = (2 * y / sy2 + v / sd ** 2) / pr; sm = pr ** -0.5
             m0, Z0 = trunc_mean(mu, sm, -0.5, 0.5); w0_ = Z0.float() * torch.exp(-0.5 * (y - 2 * v) ** 2 / (sy2 + 4 * sd ** 2)) / (sy2 + 4 * sd ** 2) ** 0.5
             m1, Z1 = trunc_mean(v, sd, 0.5, 1e3); w1_ = Z1.float() * torch.exp(-0.5 * (y - 1) ** 2 / sy2) / SIGY
             m2, Z2 = trunc_mean(v, sd, -1e3, -0.5); w2_ = Z2.float() * torch.exp(-0.5 * (y + 1) ** 2 / sy2) / SIGY
@@ -1837,6 +1847,8 @@ def finish(x, rec, x_first=None):
     for k_ in ("diag2", "damp_a", "disc_rho", "diag3", "prdJ", "bcJ", "bc_active"):
         if state.get(k_):
             rec[k_] = state.pop(k_)
+    if PMTAB and state.pop("pt_dirty", False):
+        torch.save(dict(_PT), PMTAB)
     if CALW and state.get("calacc"):
         os.makedirs(os.path.abspath("../mode_probe/cal"), exist_ok=True)
         json.dump({k: {"spec": [a_ / c[2] for a_ in c[0]], "mse": c[1] / c[2], "n": c[2]} for k, c in state["calacc"].items()}, open(os.path.abspath(f"../mode_probe/cal/{CALW}.json"), "w"))
@@ -2157,10 +2169,32 @@ def pm_point_prox(y):
     """Statistical view for pointwise operators (PMPOINT=1, SPLIT_EV = width factor): per-pixel POSTERIOR MEAN under the belief N(v, SPLIT_EV sigma_y^2 / rho) and the
     likelihood through f, in place of the per-pixel minimiser."""
     f_ = {"hdr": lambda s_: (2 * s_).clamp(-1.0, 1.0), "quant": _q8, "gamma": lambda s_: 2 * ((s_.clamp(-1.0, 1.0) + 1) / 2 + 1e-4) ** _GAM - 1}[NEWOP]; pw_ = ev_fit(f_, y)
+    if CALU:                                                    # belief width from the calibration table (x EVS) instead of the penalty: run with SPLIT_EV=1
+        return lambda v, rho: pw_(v, SIGY ** 2 / max(s_cal(), 1e-4) ** 2).clamp(-1.0, 1.0)
     return lambda v, rho: pw_(v, max(float(rho), 1e-6)).clamp(-1.0, 1.0)
 
 
 PMPOINT = os.environ.get("PMPOINT", "") == "1"
+PMTAB = os.environ.get("PMTAB", ""); PMTABCAL = os.environ.get("PMTABCAL", ""); _PT = {}
+
+
+def tab_prox(base, y, off=None):
+    """EMPIRICAL posterior mean for pointwise operators, with no Gaussian assumption (PMTAB=<file>):  E[x | anchor value, measured value] tabulated per step on
+    generated images (96 x 64 bins).  PMTABCAL=<k>: steps before k use the table, step k accumulates (anchor, measurement, truth) into the table, later steps use
+    the ordinary data step - so the table of each step is measured with the tables of the earlier steps in place.  Bins with fewer than 30 samples fall back to
+    the ordinary data step.  off: per-pixel offset subtracted from the anchor (one-bit threshold)."""
+    NV, NY = 96, 64; yb = ((y.clamp(-1.3, 1.3) + 1.3) / 2.6 * NY).clamp(max=NY - 1e-3).floor().long()
+    if not _PT and os.path.exists(PMTAB): _PT.update(torch.load(PMTAB))
+    def prox(v, rho):
+        k = str(state.get("step", (0, 1))[0]); z = base(v, rho); va = v if off is None else v - off; vb = ((va.clamp(-1.6, 1.6) + 1.6) / 3.2 * NV).clamp(max=NV - 1e-3).floor().long(); ix = (vb * NY + yb).flatten()
+        if PMTABCAL != "" and k == PMTABCAL and state["gt"] is not None:
+            g = state["gt"].to(v.device).flatten().double(); g = g if off is None else g - off.flatten().double(); T = _PT.setdefault(k, torch.zeros(2, NV * NY, dtype=torch.float64)); T[0].index_add_(0, ix.cpu(), g.cpu()); T[1].index_add_(0, ix.cpu(), torch.ones_like(g).cpu()); state["pt_dirty"] = True
+            return z
+        if k in _PT and (PMTABCAL == "" or int(k) < int(PMTABCAL)):
+            T = _PT[k].to(v.device); m = (T[0] / T[1].clamp(min=1))[ix].view(v.shape).to(v.dtype); m = m if off is None else m + off; return torch.where((T[1][ix] >= 30).view(v.shape), m, z).clamp(-1.0, 1.0)
+        return z
+    return prox
+
 
 
 def nl_entry(y, model, A_funcs, betas, iN, gamma, deltas, rhos, mu_0, classes, args, config, **kw):
@@ -2370,6 +2404,8 @@ def nl_entry(y, model, A_funcs, betas, iN, gamma, deltas, rhos, mu_0, classes, a
             Pb.prox = blind_prox(y, os.environ.get("BLINDK", "est"), A_funcs); w0 = y.clamp(-1.0, 1.0)
         if PMPOINT and SPLIT_EV > 0 and NEWOP in ("quant", "gamma") and SOLVER != "repo":
             Pb.prox = pm_point_prox(y)
+        if PMTAB and NEWOP in ("quant", "gamma", "onebit") and SOLVER != "repo":
+            Pb.prox = tab_prox(Pb.prox, torch.sign(y) if NEWOP == "onebit" else y, A_funcs.tau if NEWOP == "onebit" else None)
         x, rec, xf = unified(Pb, model, w0.clone(), w0.clone(), sched)
         torch.cuda.synchronize(); rec["time_total"] = time.time() - t_entry
         if state["gt"] is not None:
@@ -2395,6 +2431,7 @@ def nl_entry(y, model, A_funcs, betas, iN, gamma, deltas, rhos, mu_0, classes, a
             z0 = torch.where(hi, pred.clamp(0.5, 1.0), torch.where(lo_, pred.clamp(-1.0, -0.5), z0))
         if os.environ.get("HDRX", "0") == "1":
             Pb.prox = pm_point_prox(y) if (PMPOINT and SPLIT_EV > 0) else hdr_prox(y)
+            if PMTAB: Pb.prox = tab_prox(Pb.prox, y)
         if os.environ.get("GENERIC", ""):
             Pb.prox = blackbox_pointwise_prox(A_funcs.A, y)
         x, rec, xf = unified(Pb, model, z0.clone(), z0.clone() if os.environ.get("HDRWARM", "1") == "1" else torch.zeros_like(z0), sched)

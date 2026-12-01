@@ -643,6 +643,35 @@ Structured minus gradient solver (PSNR): HDR -0.47, quantisation +0.85, one-bit 
 nonlinear deblur +0.02, nonlinear CT +2.07, coded diffraction +1.70; mean +0.81 dB; within 0.05 dB on two tasks; the gradient solver is better on HDR.
 The gradient solver always chose 400 iterations and is 7 to 114 times slower (its times on shared GPUs, ours on an idle GPU).
 
+
+### T13 Posterior mean with uncertainty taken from generated images, pointwise tasks (1 December, `pm_cal.py`, `pm_tab.py`)
+
+(a) Gaussian belief with the width MEASURED on generated images (exact truncated-Gaussian posterior mean for HDR and quantisation):
+PMCAL hdr: rms error of the anchor per step 0.148 0.214 0.184 0.165 | HDR saturated / unsaturated pixels 0.210/0.064 0.170/0.243 0.169/0.194 0.136/0.185
+PMCAL quant: rms error of the anchor per step 0.123 0.151 0.132 0.114
+PMCAL gamma: rms error of the anchor per step 0.159 0.179 0.178 0.167
+| Task | Minimiser (final method) | Posterior mean, width from generated images | Variant |
+|---|---|---|---|
+| hdr | 26.42/0.268 | 25.83/0.282 | per class x1 |
+| quant | 31.33/0.177 | 30.87/0.213 | global x1 |
+| gamma | 33.22/0.147 | 32.98/0.145 | global x0.7 |
+On generated images the minimiser is also ahead (HDR 28.30 vs 27.94, quantisation 32.34 vs 31.70, tone curve 32.59 vs 32.32); best width factor about 1.
+
+(b) EMPIRICAL posterior mean, no Gaussian assumption: E[x | anchor value, measured value] tabulated per step on generated images (96 x 64 bins, built step by step):
+PTSEL hdr on generated images: final method 28.30/0.208 | empirical posterior mean 28.75/0.204
+PTSEL quant on generated images: final method 32.34/0.149 | empirical posterior mean 32.15/0.161
+PTSEL gamma on generated images: final method 32.59/0.145 | empirical posterior mean 32.67/0.143
+PTSEL onebit on generated images: final method 29.81/0.211 | empirical posterior mean 28.68/0.275
+| Task | Final method | Empirical posterior mean (table from generated images) |
+|---|---|---|
+| hdr | 26.42/0.268 (minimiser) | 26.91/0.263 |
+| quant | 31.33/0.177 (minimiser) | 31.22/0.197 |
+| gamma | 33.22/0.147 (minimiser) | 33.24/0.149 |
+| onebit | 29.56/0.227 (Gaussian posterior mean) | 28.35/0.291 |
+
+Reading: with a Gaussian belief the posterior mean loses on HDR, quantisation and tone curve even at the measured width; the empirical table wins on HDR (+0.49 dB, predicted
+by the generated images), ties on tone curve, loses slightly on quantisation and clearly on one-bit. The main tables are unchanged (decision pending for HDR).
+
 ---------------------------------------------------------------------------------------------------------------------------------
 
 ## 8. Experimental details and threats to validity
