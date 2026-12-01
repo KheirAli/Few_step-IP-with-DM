@@ -708,3 +708,37 @@ PMSEL ctnl60: x0.03: 28.45/0.281 | x0.1: 28.80/0.256 | x0.3: 28.84/0.252 | x1: 2
 The posterior mean helps where the measurement is coarse (one-bit +1.95 dB, JPEG +0.37, blur then quantise +0.28) and does not help where the minimiser is
 already informative (HDR -0.81, quantisation -0.21, tone curve -0.10, blur then clip, nonlinear CT within 0.06 dB). The final method's choices agree with this on
 all nine tasks. Not covered: magnitude measurements (no posterior-mean formula implemented); linear tasks (minimiser = posterior mean).
+
+### T12 Data-step ablation on the final configurations (1 December, `ablate_grad.py`; CelebA-HQ, 107 images)
+
+Our structured step replaced by PnP-CM's gradient solver on the true operator, inside our pipeline (same schedule, tilt, 4 calls; band combination refitted).
+Learning rate (0.005, 0.02, 0.05, 0.15) and iterations (100, 400) chosen on 24 generated images; nonlinear CT also chooses the penalty scale. This replaces T6.
+
+| Task | Structured step (ours) | Gradient solver, tuned | Chosen setting | Gradient-solver time per image (shared GPUs) | Ours, idle GPU |
+|---|---|---|---|---|---|
+| hdr | 26.42/0.268 | 26.89/0.257 | lr 0.02, 400 it | 1.36 s | 0.19 s |
+| quant | 31.33/0.177 | 30.48/0.213 | lr 0.005, 400 it | 1.58 s | 0.18 s |
+| onebit | 29.56/0.227 | 27.93/0.310 | lr 0.05, 400 it | 1.26 s | 0.18 s |
+| gamma | 33.22/0.147 | 32.99/0.147 | lr 0.005, 400 it | 2.47 s | 0.20 s |
+| blurclip | 24.67/0.387 | 24.69/0.390 | lr 0.02, 400 it | 2.40 s | 0.20 s |
+| blurq | 26.90/0.349 | 26.59/0.355 | lr 0.005, 400 it | 2.32 s | 0.20 s |
+| jpeg | 27.38/0.324 | 25.58/0.407 | lr 0.05, 400 it | 12.74 s | 0.20 s |
+| deblur_nl | 26.25/0.337 | 26.23/0.337 | lr 0.05, 400 it | 22.89 s | 0.20 s |
+| ctnl30 | 27.47/0.292 | 25.40/0.363 | lr 0.05, 400 it, penalty x1 | 3.01 s | 0.24 s |
+| cdp2 | 34.45/0.126 | 32.75/0.178 | lr 0.05, 400 it | 3.80 s | 0.20 s |
+
+Sensitivity of the gradient solver on generated images:
+GRADSEL hdr: worst 17.27, best 24.04 dB over 8 settings || chosen lr 0.02, 400 iterations
+GRADSEL quant: worst 26.63, best 27.61 dB over 8 settings || chosen lr 0.005, 400 iterations
+GRADSEL onebit: worst 13.63, best 20.92 dB over 8 settings || chosen lr 0.05, 400 iterations
+GRADSEL gamma: worst 26.17, best 29.81 dB over 8 settings || chosen lr 0.005, 400 iterations
+GRADSEL blurclip: worst 20.16, best 26.42 dB over 8 settings || chosen lr 0.02, 400 iterations
+GRADSEL blurq: worst 24.13, best 26.20 dB over 8 settings || chosen lr 0.005, 400 iterations
+GRADSEL jpeg: worst 22.97, best 25.74 dB over 8 settings || chosen lr 0.05, 400 iterations
+GRADSEL deblur_nl: worst 24.90, best 25.60 dB over 8 settings || chosen lr 0.05, 400 iterations
+GRADSEL ctnl30: worst 17.05, best 25.14 dB over 16 settings || chosen lr 0.05, 400 iterations, penalty x1
+GRADSEL cdp2: worst 22.16, best 22.62 dB over 8 settings || chosen lr 0.05, 400 iterations
+
+Structured minus gradient solver (PSNR): HDR -0.47, quantisation +0.85, one-bit +1.63, tone curve +0.23, blur then clip -0.02, blur then quantise +0.31, JPEG +1.80,
+nonlinear deblur +0.02, nonlinear CT +2.07, coded diffraction +1.70; mean +0.81 dB; within 0.05 dB on two tasks; the gradient solver is better on HDR.
+The gradient solver always chose 400 iterations and is 7 to 114 times slower (its times on shared GPUs, ours on an idle GPU).
