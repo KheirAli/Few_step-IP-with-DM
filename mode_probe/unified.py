@@ -1110,7 +1110,7 @@ LASTTRUE = int(os.environ.get("LASTTRUE", "0")); FINTOLD = float(os.environ.get(
 
 
 CALW = os.environ.get("CALW", ""); CALU = os.environ.get("CALU", ""); EVFIT = os.environ.get("EVFIT", "0") == "1"; NBC = 32; _CAL = {}
-EVS = float(os.environ.get("EVS", "1.0"))
+EVS = float(os.environ.get("EVS", "1.0")); EVSL = [float(v) for v in os.environ.get("EVSL", "").split(",") if v]
 
 
 def _cal_bins(dev_):
@@ -1139,6 +1139,8 @@ def _cal_table():
 
 def s_cal():
     """Calibrated uncertainty (std per pixel) of the model's image at the current step; falls back to the step's noise level."""
+    if EVSL:                                                    # the one-bit rule: a fixed fraction per step of that step's noise level
+        return EVS * EVSL[min(state.get("step", (0, 1))[0], len(EVSL) - 1)] * state.get("sig", 0.5)
     return EVS * (float(_cal_table()["mse"]) ** 0.5 if CALU else state.get("sig", 0.5))
 
 
@@ -2169,7 +2171,7 @@ def pm_point_prox(y):
     """Statistical view for pointwise operators (PMPOINT=1, SPLIT_EV = width factor): per-pixel POSTERIOR MEAN under the belief N(v, SPLIT_EV sigma_y^2 / rho) and the
     likelihood through f, in place of the per-pixel minimiser."""
     f_ = {"hdr": lambda s_: (2 * s_).clamp(-1.0, 1.0), "quant": _q8, "gamma": lambda s_: 2 * ((s_.clamp(-1.0, 1.0) + 1) / 2 + 1e-4) ** _GAM - 1}[NEWOP]; pw_ = ev_fit(f_, y)
-    if CALU:                                                    # belief width from the calibration table (x EVS) instead of the penalty: run with SPLIT_EV=1
+    if CALU or EVSL:                                            # belief width from the calibration table or the one-bit rule (x EVS) instead of the penalty: run with SPLIT_EV=1
         return lambda v, rho: pw_(v, SIGY ** 2 / max(s_cal(), 1e-4) ** 2).clamp(-1.0, 1.0)
     return lambda v, rho: pw_(v, max(float(rho), 1e-6)).clamp(-1.0, 1.0)
 

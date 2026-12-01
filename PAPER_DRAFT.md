@@ -672,6 +672,32 @@ PTSEL onebit on generated images: final method 29.81/0.211 | empirical posterior
 Reading: with a Gaussian belief the posterior mean loses on HDR, quantisation and tone curve even at the measured width; the empirical table wins on HDR (+0.49 dB, predicted
 by the generated images), ties on tone curve, loses slightly on quantisation and clearly on one-bit. The main tables are unchanged (decision pending for HDR).
 
+
+### T14 Which belief width makes the posterior mean work? (1 December, `pm_onebit_st.py`, `pm_onebit_rule.py`)
+
+One-bit with the MEASURED s_t (rms error of the anchor per step) against the fixed fractions of the noise level used by the method:
+OBST measured s_t per step: 0.469 0.363 0.275 0.191 | widths used by the final method (fraction x noise level): 0.694 0.175 0.050 0.051
+OBST generated images: final method 29.81/0.211 | measured s_t x0.5: 28.32/0.268 | x0.7: 28.90/0.249 | x1: 28.97/0.261 | x1.4: 28.49/0.288 | x2: 27.81/0.317 || best x1
+OBST TEST one-bit, measured s_t x1: 28.75/0.273 | final method (fixed fractions) 29.56/0.227
+
+[exited with code 0]
+
+The one-bit rule (truncated-Gaussian posterior mean, width = (1.0, 0.5, 0.3, 0.2) x noise level of the step, x overall factor chosen on generated images) on the other pointwise tasks:
+ORSEL hdr on generated images: minimiser 28.30/0.208 | one-bit rule x0.5: 26.09/0.298 | x1: 25.64/0.321 | x2: 25.60/0.320 || best x0.5
+ORSEL quant on generated images: minimiser 32.34/0.149 | one-bit rule x0.5: 31.49/0.184 | x1: 31.69/0.177 | x2: 31.62/0.182 || best x1
+ORSEL gamma on generated images: minimiser 32.59/0.145 | one-bit rule x0.5: 31.83/0.176 | x1: 31.86/0.159 | x2: 32.02/0.149 || best x2
+| Task | Minimiser (final method) | One-bit rule (fractions of the noise level) | Factor |
+|---|---|---|---|
+| hdr | 26.42/0.268 | 24.18/0.361 | x0.5 |
+| quant | 31.33/0.177 | 30.83/0.206 | x1 |
+| gamma | 33.22/0.147 | 32.46/0.151 | x2 |
+
+[exited with code 0]
+
+Summary (test PSNR): HDR - minimiser 26.42, measured s_t 25.83, one-bit rule 24.18, empirical table 26.91. Quantisation - 31.33, 30.87, 30.83, 31.22.
+Tone curve - 33.22, 32.98, 32.46, 33.24. One-bit - nearest point 27.61, measured s_t 28.75, fixed fractions 29.56, empirical table 28.35.
+A Gaussian posterior mean does not help HDR, quantisation or tone curve under any of the three width rules; on one-bit it helps under both, most with the fixed fractions.
+
 ---------------------------------------------------------------------------------------------------------------------------------
 
 ## 8. Experimental details and threats to validity
