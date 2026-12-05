@@ -894,3 +894,12 @@ LSUN bedroom:
 | predictor in the fit + 200 plain passes, 4 calls | 17.90/0.579 | 16.60/0.619 | 16.85 (with the TV loop) |
 
 Repeating the 4-call schedule (faces, predictor in the fit, TV loop; test, one draw): once 24.57/0.363; twice 25.13/0.329; + 4 low-noise steps 25.17/0.323; smooth 8-call schedule 25.59/0.317.
+
+# Unmasked phase retrieval without a trained network; averaging runs; posterior mean for magnitudes (2026-12-05), 48 generated faces, 4 calls, no combination
+
+Network-free starts: mean image + 200 plain passes with 16 model calls 16.91, with 32 calls 17.11 (35-39 of 48 below 20 dB) | regression + ONE eigen-image fit + 200 plain passes 21.56 |
+regression + 16 fits + TV loop (earlier network-free start) 24.39 | regression + 16 fits + 200 plain passes 24.26 (32 of 48 images). Predictor + 200 plain passes: 26.55.
+Averaging runs with different noise: network-free start, one run 24.26, mean of 2 / 4 / 8 runs 24.75 / 24.83 / 24.97 (run-to-run spread 0.55 dB: the fits use random restarts);
+predictor start, one run 26.55, mean of 2 / 4 / 8 runs 26.72 / 26.83 / 26.87 (spread 0.06 dB).
+Posterior mean for the magnitude step (PRD_PM; von Mises on the circle: magnitude a I1(k)/I0(k), k = 2a|p|/s^2, s = factor x noise level / 2): predictor + plain passes: current step 26.54;
+factor 0.25: 24.72; 0.5: 24.01; 1: 23.37; 2: 23.13; 4: 22.53.  Predictor only: 24.60 -> 23.17 / 22.72 / 22.62 / 22.15.  Not supported.

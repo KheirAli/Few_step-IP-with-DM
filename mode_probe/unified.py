@@ -281,6 +281,15 @@ def prd_setup(y):
             kap = float(os.environ["PRD_KAPPA"]) * r4 * float(os.environ.get("PRD_KDECAY", "0.5")) ** state.get("step", (0, 1))[0] * _NT["M"]
             Gz = (r4 * G + kap * _NT["c"]) / (r4 + kap); re_ = r4 + kap; G = Gz / (Gz.abs() + 1e-8) * (amp + re_ * Gz.abs()) / (1 + re_)
             return (_FU.ifft2_m(G).real * S)[..., 64:320, 64:320].clamp(0, 1) * 2 - 1
+        if float(os.environ.get("PRD_PM", "0")) > 0:
+            # POSTERIOR MEAN for a magnitude measurement (the statistical view, per coefficient, closed form): belief c ~ N(p, s^2) around the anchor's coefficient p,
+            # measurement |c| = a.  The posterior lives on the circle of radius a with density exp(kappa cos(theta - arg p)), kappa = 2 a |p| / s^2 (von Mises), so
+            #   E[c | a] = a * I1(kappa)/I0(kappa) * p/|p|.
+            # Where the anchor is confident (|p| large against s) the measured magnitude is imposed; where its phase is uncertain the coefficient is shrunk towards
+            # zero instead of receiving the full measured magnitude with a wrong phase.  s = PRD_PM x (noise level of the step) / 2.
+            sI = float(os.environ["PRD_PM"]) * state.get("sig", 0.5) / 2.0; kap = (2.0 * amp * G.abs() / sI ** 2).clamp(max=1e6)
+            G = G / (G.abs() + 1e-8) * amp * (torch.special.i1e(kap) / torch.special.i0e(kap).clamp(min=1e-30))
+            return (_FU.ifft2_m(G).real * S)[..., 64:320, 64:320].clamp(0, 1) * 2 - 1
         if float(os.environ.get("PRD_SAYRE", "0")) > 0:
             # TANGENT-FORMULA phase update (crystallographic direct methods): for a non-negative image the phase of F[x] nearly equals the phase of F[x^2]
             # (= the self-convolution of the spectrum).  The anchor's phase is moved a fraction PRD_SAYRE of the way to that phase before the magnitude formula.
