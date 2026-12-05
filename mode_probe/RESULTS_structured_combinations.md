@@ -827,3 +827,15 @@ no selection (4 calls) 24.60 | M=8, noise 0.3 (12 calls) 24.53 | M=8, noise 0.5 
 Candidates: start 22.15 dB; chosen 22.6-22.8; best candidate 22.7-22.8; worst 22.4-22.7. The model's outputs from different noise draws differ by about 0.1-0.3 dB:
 there is no diversity to select from. Not supported.
 Literature note: DPS / DAPS report phase retrieval as the best of 4 runs chosen with the ground truth (SITCOM arXiv 2410.04479; PC-DAPS arXiv 2610.31592); our DAPS number (26.70) is a single run.
+
+# Unmasked phase retrieval: is the Fourier phase smooth or predictable? restricted phase sets (2026-12-05)
+
+512 generated faces, grey, padded 256 -> 384, centred FFT. Per radial band: share of energy | agreement of the phase across images | agreement of NEIGHBOURING phases | closeness to 0-or-pi:
+0-2: 72.9% | 0.96 | 0.41 | 0.96;  2-4: 11.3% | 0.52 | 0.12 | 0.72;  4-8: 8.5% | 0.49 | 0.18 | 0.70;  8-16: 3.9% | 0.34 | 0.23 | 0.67;  16-32: 1.9% | 0.26 | 0.28 | 0.66;
+32-64: 0.9% | 0.20 | 0.31 | 0.65;  64-128: 0.5% | 0.15 | 0.33 | 0.64;  128-192: 0.2% | 0.14 | 0.31 | 0.63.  White noise on the same support: neighbour agreement 0.33.
+=> No phase smoothness beyond what the support constraint already implies; the phase is PREDICTABLE across aligned faces only at the lowest frequencies.
+
+Quick tests, non-iterative start, 48 held-out generated images, 4 calls, no combination (baseline 24.60 dB):
+coarse-to-fine magnitude fitting (PRD_BAND=1) 24.95; first noise 1.5: 24.34; noise 3.0, 0.7: 23.71; that + coarse-to-fine 24.55; data step 10x tighter 23.49; 10x looser 23.10.
+Phase confined to an arc around the predictor's phase inside a low-frequency disc (PRD_ARC, closed form per coefficient): +-0.5 rad r32: 23.93; +-1.0: 24.31; +-1.5: 24.49;
++-0.5 widening x1.6 per step: 24.37; r16 +-0.5: 24.39; r16 +-1.0: 24.53.  All below the unrestricted 24.60: the model's own phases are better than the predictor's.
