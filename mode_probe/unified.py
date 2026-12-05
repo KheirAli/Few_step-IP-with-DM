@@ -297,6 +297,10 @@ def prd_setup(y):
         # noise-aware data-fit: the EXACT minimiser, per Fourier coefficient, of (1/2)(|c| - y)^2 + (rho'/2)|c - u|^2.
         # The magnitude moves only part of the way to the (noisy) measurement; the phase is kept.  One FFT pair.
         g = torch.nn.functional.pad((img * 0.5 + 0.5), (64, 64, 64, 64)); G = _FU.fft2_m(g); r4 = 4.0 * float(rho)
+        if float(os.environ.get("PRD_ENSR", "0")) > 0 and state.get("ens_R") is not None:
+            # magnitude step that uses the agreement of several model outputs: target magnitude a * R^gamma (posterior mean on the circle), phase of the averaged image
+            Rg_ = state["ens_R"].to(G.device) ** float(os.environ["PRD_ENSR"]); G = G / (G.abs() + 1e-8) * (amp * Rg_ + r4 * G.abs()) / (1 + r4)
+            return (_FU.ifft2_m(G).real * S)[..., 64:320, 64:320].clamp(0, 1) * 2 - 1
         if int(os.environ.get("PRD_INNER", "0")) > 1:
             # PHASE SEARCH INSIDE THE DATA STEP.  The one-pass step keeps the phase of the anchor v.  Here the data-step problem
             #     min_z (1/2) || |F P z| - a ||^2 + (rho'/2) || z - v ||^2 ,  z in [0,1] on the 256x256 window
@@ -1702,6 +1706,16 @@ def run_steps(P, model, st, sched, idx, nfe, pas=0):
                 if pas == 0 and state["img"] < S0:
                     print("INVIN fraction of components taken from the inverted measurement:", round(state["invfrac"], 3), "at sigma", round(float(sig_t[i]), 3), flush=True)
             xt = cm(model, z_noisy, told_level(sig_t[i], sig_cm[i], pas, i) * (FINTOLD if n_it == len(idx) - 1 else 1.0))
+            _ens = int(os.environ.get("ENS", "1")); state["ens_R"] = None
+            if _ens > 1 and (not os.environ.get("ENSSTEPS", "") or str(n_it) in os.environ["ENSSTEPS"].split(",")):
+                # SEVERAL MODEL OUTPUTS FOR ONE STEP (same input image, independent noise draws).  Each output gives, for every Fourier coefficient, a phase estimate;
+                # the maximum-likelihood combination of K phases with von Mises errors is the direction of the resultant sum_k c_k, i.e. the phase of the AVERAGE image,
+                # and the resultant length R = |sum_k c_k| / sum_k |c_k| in [0,1] measures how much the K outputs agree on that phase (1 = certain, ~1/sqrt(K) = unknown).
+                # The average is passed on; R is stored so that the next magnitude step can trust the measured magnitude only where the phase is agreed (E[c|a] ~ a R).
+                _lv = told_level(sig_t[i], sig_cm[i], pas, i) * (FINTOLD if n_it == len(idx) - 1 else 1.0)
+                _xs = [xt] + [cm(model, zt + ut_m + inject(zt + ut_m, sig_t[i], pas, i, deg == "phase_retrieval"), _lv) for _ in range(_ens - 1)]; nfe[0] += _ens - 1
+                _Gs = torch.stack([torch.fft.fft2(torch.nn.functional.pad(x_.float() * 0.5 + 0.5, (64, 64, 64, 64)), norm="ortho") for x_ in _xs])
+                state["ens_R"] = torch.fft.fftshift(_Gs.sum(0).abs() / _Gs.abs().sum(0).clamp(min=1e-8), dim=(-2, -1)); xt = torch.stack(_xs).mean(0).to(xt.dtype)
             if NREUSE > 0:
                 state["eps_prev"] = (z_noisy - xt).detach()
             if DIAG3 and state["gt"] is not None:

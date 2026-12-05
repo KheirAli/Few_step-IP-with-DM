@@ -1025,3 +1025,10 @@ Octave-band power gains (low -> high), total power fixed.  Predictor + plain pas
 white 25.59 | 23.59 | 23.54;  tilt 0.5 (current) 26.54 | 23.99 | 24.16;  tilt 1.0 26.61 | 24.01 | 24.17;  tilt -0.5 21.33 | 20.48 | 19.38;
 mid bands x4 (1,1,1,4,4,4,1,1) 22.30 | 21.23 | 20.42;  mid x8 (1,1,4,8,8,4,1,1) 21.48 | 20.59 | 19.61;  low x4 (4,4,4,2,1,1,1,1) 24.61 | 22.98 | 22.08;
 mid x4 with high bands cut 20.37 | 19.66 | 18.26.  Noise in the low / middle bands destroys correct phases faster than the model repairs wrong ones.
+
+# Unmasked phase retrieval: several model outputs per step combined into one phase estimate (2026-12-05, ENS, PRD_ENSR), 48 generated faces, predictor + plain passes, no combination
+
+Per coefficient: phase = direction of the resultant of K model outputs (= phase of the averaged image), agreement R = |sum c_k| / sum |c_k|, next magnitude step targets a R^gamma.
+One output per step: 4 calls 26.54 | 8 calls 26.77 (8 calls from noise 1.0: 26.37).
+K=2 every step (8 calls): average only 26.69 | gamma 0.5 / 1 / 2: 26.73 / 26.75 / 26.77.   K=4 every step (16 calls): 26.77 | gamma 0.5 / 1: 26.83 / 26.86.   K=8 (32 calls), gamma 1: 26.92.
+K=4 at the first step only (7 calls) 26.58 | with gamma 1 26.59 | K=5 first step (8 calls) 26.59 | K=3 at the first two steps (8 calls) 26.65 | K=5 at the last step (8 calls) 26.58.
