@@ -1018,3 +1018,10 @@ P64 e   fitted start 18.82 dB (64px: 20.17; below 18 dB: 16) [0-4: 0.993 | 4-8: 
 | the same, 8 calls | 28.37/0.265 | 26.68/0.298 | 26.63/0.299 | 1.61 s (shared GPU) |
 | + phase search in the data step (10 passes), 4 calls | 27.91/0.283 | 25.86/0.329 | 25.54/0.335 | 1.29 s (shared GPU) |
 | + phase search in the data step, 8 calls | 28.78/0.258 | 27.15/0.286 | 26.63/0.299 | 2.27 s (shared GPU) |
+
+# Unmasked phase retrieval: noise shaped toward the bands where the start's phases are wrong (2026-12-05), generated faces, 4 calls, no combination
+
+Octave-band power gains (low -> high), total power fixed.  Predictor + plain passes (48 images) | fitted start, low-noise schedule (24) | fitted start, high-noise schedule (24):
+white 25.59 | 23.59 | 23.54;  tilt 0.5 (current) 26.54 | 23.99 | 24.16;  tilt 1.0 26.61 | 24.01 | 24.17;  tilt -0.5 21.33 | 20.48 | 19.38;
+mid bands x4 (1,1,1,4,4,4,1,1) 22.30 | 21.23 | 20.42;  mid x8 (1,1,4,8,8,4,1,1) 21.48 | 20.59 | 19.61;  low x4 (4,4,4,2,1,1,1,1) 24.61 | 22.98 | 22.08;
+mid x4 with high bands cut 20.37 | 19.66 | 18.26.  Noise in the low / middle bands destroys correct phases faster than the model repairs wrong ones.
