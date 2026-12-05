@@ -297,6 +297,17 @@ def prd_setup(y):
         # noise-aware data-fit: the EXACT minimiser, per Fourier coefficient, of (1/2)(|c| - y)^2 + (rho'/2)|c - u|^2.
         # The magnitude moves only part of the way to the (noisy) measurement; the phase is kept.  One FFT pair.
         g = torch.nn.functional.pad((img * 0.5 + 0.5), (64, 64, 64, 64)); G = _FU.fft2_m(g); r4 = 4.0 * float(rho)
+        if int(os.environ.get("PRD_INNER", "0")) > 1:
+            # PHASE SEARCH INSIDE THE DATA STEP.  The one-pass step keeps the phase of the anchor v.  Here the data-step problem
+            #     min_z (1/2) || |F P z| - a ||^2 + (rho'/2) || z - v ||^2 ,  z in [0,1] on the 256x256 window
+            # is minimised over the phase as well: each pass takes the phase from the CURRENT iterate z_k (not from v) and solves the resulting quadratic exactly,
+            #     z_{k+1} = ( crop F^-1[ a * phase(F P z_k) ] + rho' v ) / (1 + rho')        (P'F'FP = I, so this is closed form; the objective never increases).
+            # The term rho'||z - v||^2 is the only tie to v; PRD_RS scales it.  PRD_INNERB > 1 over-relaxes the passes (z_k + B (new - z_k)) so the phases can move further.
+            v01 = (img * 0.5 + 0.5); z = v01.clamp(0, 1); bb = float(os.environ.get("PRD_INNERB", "1"))
+            for _ in range(int(os.environ["PRD_INNER"])):
+                Gz = _FU.fft2_m(torch.nn.functional.pad(z, (64, 64, 64, 64))); zn = ((_FU.ifft2_m(amp * Gz / (Gz.abs() + 1e-8)).real)[..., 64:320, 64:320] + r4 * v01) / (1 + r4)
+                z = (z + bb * (zn - z)).clamp(0, 1)
+            return z * 2 - 1
         if os.environ.get("PRD_IVL", "") and os.environ.get("PRD_IVLWHERE", "start") in ("steps", "both"): G = ivl_proj(G)
         if float(os.environ.get("PRD_STAT", "0")) > 0:
             # STATISTICAL PHASE FUSION (per coefficient, closed form): two independent pieces of evidence about the phase, each a von Mises distribution -

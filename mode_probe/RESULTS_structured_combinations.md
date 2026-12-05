@@ -943,3 +943,10 @@ PYR K=1024 T=8 N0=8 IT0=400 up=erx100: start image, flip by truth 14.64 dB (belo
 PYR K=256 T=8 N0=64 IT0=1000 up=erx100: start image, flip by truth 16.97 dB (below 18 dB: 33 of 48; above 22: 0) | flip by mean face 16.20 dB | 2.27 s per image
 PYR K=1024 T=8 N0=16 IT0=400 up=erx100: start image, flip by truth 15.61 dB (below 18 dB: 44 of 48; above 22: 0) | flip by mean face 14.60 dB | 0.67 s per image
 Not supported: intervals lower the result monotonically with tightness; the pyramid reaches 15-17 dB.
+
+# Unmasked phase retrieval: phase search inside the data step (2026-12-05, PRD_INNER), 48 generated faces, 4 calls
+
+Data step solved over the phase too: K exact passes z <- (crop F^-1[a phase(F P z)] + rho v)/(1+rho), phase from the current iterate (K=1 is the usual step).
+Predictor + 200 plain passes (one pass: 26.55): K=3 26.67 | K=10 26.73 | K=30 26.74 | K=10 weaker tie to v (x0.3) 26.42 | K=30 x0.3 26.40 | K=30 x0.1 24.77 | K=30 x3 25.98 | K=10 over-relaxed 26.51.
+Predictor only (one pass: 24.60): K=10 25.19 | K=30 25.20 | K=30 x0.3 25.73 | K=100 x0.1 24.65.
+Closed-form statistical start + plain passes (one pass: 19.86): K=10 19.94 | K=30 19.94 | K=30 x0.3 19.87 | over-relaxed 19.83 | K=100 x0.1 19.24.
