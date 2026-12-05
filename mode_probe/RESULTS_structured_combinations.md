@@ -1032,3 +1032,18 @@ Per coefficient: phase = direction of the resultant of K model outputs (= phase 
 One output per step: 4 calls 26.54 | 8 calls 26.77 (8 calls from noise 1.0: 26.37).
 K=2 every step (8 calls): average only 26.69 | gamma 0.5 / 1 / 2: 26.73 / 26.75 / 26.77.   K=4 every step (16 calls): 26.77 | gamma 0.5 / 1: 26.83 / 26.86.   K=8 (32 calls), gamma 1: 26.92.
 K=4 at the first step only (7 calls) 26.58 | with gamma 1 26.59 | K=5 first step (8 calls) 26.59 | K=3 at the first two steps (8 calls) 26.65 | K=5 at the last step (8 calls) 26.58.
+
+# DATA OVERLAP (found 2026-12-05): data_gen512 (generated faces for tuning / scoring) = part 30 of bank64k, the phase predictor's training data.
+Generated-face scores of predictor variants are inflated; test-set scores are valid; bedroom is clean.  Fix: predictor retrained without part 30 (phase_net_v4k8.pt, SKIPPARTS=30).
+
+# Look-up start (nearest bank images by low-frequency log-magnitudes, `pr_knn.py`), tuning faces excluded from the bank, 48 generated faces, start image after 200 plain passes
+
+KNN bank 256000 block 32: nearest + 200 plain passes: start 15.28 dB (below 18: 40) | phase agreement 0-4: 0.975 | 4-8: 0.805 | 8-16: 0.689 | 16-32: 0.616 | 32-192: 0.522
+KNN bank 256000 block 32: mean of 8 + 200 plain passes: start 16.27 dB (below 18: 33) | phase agreement 0-4: 0.982 | 4-8: 0.864 | 8-16: 0.756 | 16-32: 0.687 | 32-192: 0.542
+KNN bank 256000 block 32: mean of 64 + 200 plain passes: start 16.76 dB (below 18: 33) | phase agreement 0-4: 0.986 | 4-8: 0.879 | 8-16: 0.788 | 16-32: 0.716 | 32-192: 0.555
+KNN bank 256000 block 32: best of 16 after passes + 200 plain passes: start 17.07 dB (below 18: 31) | phase agreement 0-4: 0.991 | 4-8: 0.897 | 8-16: 0.779 | 16-32: 0.676 | 32-192: 0.545
+KNN bank 256000 block 32: best of 64 after passes + 200 plain passes: start 17.64 dB (below 18: 26) | phase agreement 0-4: 0.995 | 4-8: 0.923 | 8-16: 0.784 | 16-32: 0.686 | 32-192: 0.549
+KNN time per image (look-up + passes for the first three variants): 0.20 s
+(With the tuning faces left in the bank the look-up returns the image itself: 23.09 dB, agreement 0.995 / 0.973 - meaningless.)
+
+Network-free fitted start with the phase search / several outputs per step (24 generated faces): 4 calls 23.99 | 8 calls 24.11 | phase search 4 calls 24.29, 8 calls 24.50 | 2 / 4 / 8 outputs per step with agreement 24.09 / 24.14 / 24.16.
