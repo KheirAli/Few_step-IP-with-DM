@@ -912,3 +912,34 @@ Phase agreement on 336 generated faces, regression-given-magnitudes | unconditio
 + von Mises phase fusion (statistical phase with measured per-frequency concentration x current image's phase), weight 0.3 / 1 / 3 / 10: 19.82 / 19.70 / 19.42 / 18.82;
 halving per step 19.76 (w=1), 19.61 (w=3); wider / narrower belief in the current image 19.30 / 19.83; 8 calls with fusion 19.82.
 Predictor start + plain passes (26.55) + fusion 0.3 / 1: 26.13 / 25.61.  Fusion is not supported: it lowers the result monotonically with its weight.
+
+# Unmasked phase retrieval: statistical circular intervals and image-space coarse-to-fine search (2026-12-05; `pr_phase_arcs.py`, PRD_IVL, `pr_pyramid.py`)
+
+Interval constraint (phase clipped into the measured arc around the statistical phase where the arc is narrower than a limit), 48 generated faces, 4 calls.
+Tag = start (s closed-form statistical, r regression + 16 fits, n predictor) + coverage + limit in degrees; b = also in every data step:
+IV s0: start 17.35 | result 19.86 | below 20 dB 25 of 48
+IV s80_60: start 16.88 | result 19.14 | below 20 dB 30 of 48
+IV s80_90: start 16.82 | result 19.05 | below 20 dB 32 of 48
+IV s80_130: start 16.84 | result 19.04 | below 20 dB 31 of 48
+IV s90_60: start 17.16 | result 19.59 | below 20 dB 26 of 48
+IV s90_90: start 17.09 | result 19.47 | below 20 dB 27 of 48
+IV s90_130: start 17.05 | result 19.41 | below 20 dB 27 of 48
+IV s95_90: start 17.28 | result 19.76 | below 20 dB 25 of 48
+IV s99_130: start 17.35 | result 19.86 | below 20 dB 25 of 48
+IV s80_90b: start 16.82 | result 18.74 | below 20 dB 33 of 48
+IV s90_90b: start 17.09 | result 19.36 | below 20 dB 27 of 48
+IV r0: start 20.12 | result 24.30 | below 20 dB 3 of 48
+IV r80_90: start 17.92 | result 21.03 | below 20 dB 20 of 48
+IV r90_90: start 18.88 | result 22.53 | below 20 dB 12 of 48
+IV r95_90: start 19.73 | result 23.74 | below 20 dB 6 of 48
+IV n90_90: start 19.73 | result 23.26 | below 20 dB 10 of 48
+IV n99_130: start 21.49 | result 26.48 | below 20 dB 0 of 48
+
+Image-space pyramid from random starts (start image quality, flip resolved by the truth):
+PYR K=4096 T=8 N0=16 IT0=800 up=erx100: start image, flip by truth 15.60 dB (below 18 dB: 43 of 48; above 22: 0) | flip by mean face 14.77 dB | 1.74 s per image
+PYR K=1024 T=8 N0=16 IT0=400 up=hiox100: start image, flip by truth 16.78 dB (below 18 dB: 32 of 48; above 22: 0) | flip by mean face 16.07 dB | 0.78 s per image
+PYR K=1024 T=8 N0=32 IT0=400 up=erx100: start image, flip by truth 16.44 dB (below 18 dB: 38 of 48; above 22: 0) | flip by mean face 15.77 dB | 1.06 s per image
+PYR K=1024 T=8 N0=8 IT0=400 up=erx100: start image, flip by truth 14.64 dB (below 18 dB: 47 of 48; above 22: 0) | flip by mean face 13.83 dB | 0.63 s per image
+PYR K=256 T=8 N0=64 IT0=1000 up=erx100: start image, flip by truth 16.97 dB (below 18 dB: 33 of 48; above 22: 0) | flip by mean face 16.20 dB | 2.27 s per image
+PYR K=1024 T=8 N0=16 IT0=400 up=erx100: start image, flip by truth 15.61 dB (below 18 dB: 44 of 48; above 22: 0) | flip by mean face 14.60 dB | 0.67 s per image
+Not supported: intervals lower the result monotonically with tightness; the pyramid reaches 15-17 dB.

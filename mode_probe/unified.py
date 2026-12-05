@@ -281,10 +281,23 @@ def prd_setup(y):
         return _ST["img"]
     refine.stat_init = lambda: stat_pred() * 2 - 1
 
+    def ivl_proj(G):
+        """CIRCULAR INTERVAL constraint from statistics (PRD_IVL = coverage 0.8|0.9|0.95|0.99): for every coefficient the arc around the statistical phase that contains
+        that share of true phases was measured on generated images, per radial frequency and per relative magnitude (pr_phase_arcs.py).  Where the arc is narrower than
+        PRD_IVLMAX degrees (the regions the statistics pin down) the phase is clipped into the arc; elsewhere it is left free."""
+        import math as _m
+        if "hw" not in _ST:
+            T_ = torch.load(_prf("phase_stat.pt")); ii_ = torch.arange(384, device=G.device).float() - 192; rad_ = (ii_[:, None] ** 2 + ii_[None, :] ** 2).sqrt()
+            rb_ = torch.bucketize(rad_, T_["rad_edges"].to(G.device)[1:-1]).clamp(max=23); mb_ = torch.bucketize(amp / T_["med"].to(G.device).clamp(min=1e-6), T_["mag_edges"].to(G.device))
+            hw = T_["arc"][os.environ["PRD_IVL"]].to(G.device)[rb_.expand_as(mb_), mb_]; _ST["hw"] = torch.where(hw < _m.radians(float(os.environ.get("PRD_IVLMAX", "90"))), hw, torch.full_like(hw, 4.0))
+            GH = _FU.fft2_m(torch.nn.functional.pad(stat_pred(), (64, 64, 64, 64))); _ST["ph0"] = GH / (GH.abs() + 1e-8)
+        d = torch.angle(G * _ST["ph0"].conj()); return G.abs() * _ST["ph0"] * torch.exp(1j * torch.maximum(torch.minimum(d, _ST["hw"]), -_ST["hw"]))
+
     def soft_fit(img, rho):
         # noise-aware data-fit: the EXACT minimiser, per Fourier coefficient, of (1/2)(|c| - y)^2 + (rho'/2)|c - u|^2.
         # The magnitude moves only part of the way to the (noisy) measurement; the phase is kept.  One FFT pair.
         g = torch.nn.functional.pad((img * 0.5 + 0.5), (64, 64, 64, 64)); G = _FU.fft2_m(g); r4 = 4.0 * float(rho)
+        if os.environ.get("PRD_IVL", "") and os.environ.get("PRD_IVLWHERE", "start") in ("steps", "both"): G = ivl_proj(G)
         if float(os.environ.get("PRD_STAT", "0")) > 0:
             # STATISTICAL PHASE FUSION (per coefficient, closed form): two independent pieces of evidence about the phase, each a von Mises distribution -
             #   the statistics of phase given the magnitudes (direction = phase of stat_pred, concentration k_f measured per frequency on generated images), and
@@ -387,7 +400,9 @@ def prd_setup(y):
         All end with 10 plain iterations.  r > 0 makes the magnitude step noise-aware (moves only part of the way to the measured magnitude)."""
         g = torch.nn.functional.pad((img * 0.5 + 0.5).clamp(0, 1), (64, 64, 64, 64)); Sb = S > 0; ii_ = torch.arange(384, device=g.device).float() - 192; k2 = (ii_[:, None] ** 2 + ii_[None, :] ** 2)
         for it in range(n + 10):
-            G = _FU.fft2_m(g); gp = _FU.ifft2_m(G / (G.abs() + 1e-8) * (amp + r * G.abs()) / (1 + r)).real; ok = Sb & (gp >= 0) & (gp <= 1)
+            G = _FU.fft2_m(g)
+            if os.environ.get("PRD_IVL", "") and os.environ.get("PRD_IVLWHERE", "start") in ("start", "both"): G = ivl_proj(G)
+            gp = _FU.ifft2_m(G / (G.abs() + 1e-8) * (amp + r * G.abs()) / (1 + r)).real; ok = Sb & (gp >= 0) & (gp <= 1)
             plain = (it >= n) or mode == "er" or (mode == "hioer" and it % 21 == 20)
             gn = torch.where(Sb, gp.clamp(0, 1), torch.zeros_like(gp)) if plain else torch.where(ok, gp, g - beta * gp)
             if mode == "oss" and it < n:
