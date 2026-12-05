@@ -903,3 +903,12 @@ Averaging runs with different noise: network-free start, one run 24.26, mean of 
 predictor start, one run 26.55, mean of 2 / 4 / 8 runs 26.72 / 26.83 / 26.87 (spread 0.06 dB).
 Posterior mean for the magnitude step (PRD_PM; von Mises on the circle: magnitude a I1(k)/I0(k), k = 2a|p|/s^2, s = factor x noise level / 2): predictor + plain passes: current step 26.54;
 factor 0.25: 24.72; 0.5: 24.01; 1: 23.37; 2: 23.13; 4: 22.53.  Predictor only: 24.60 -> 23.17 / 22.72 / 22.62 / 22.15.  Not supported.
+
+# Unmasked phase retrieval: statistics of phase given magnitudes, closed-form statistical start and phase fusion (2026-12-05, `pr_phase_stat.py`, PRD_INIT=stat, PRD_STAT)
+
+Phase agreement on 336 generated faces, regression-given-magnitudes | unconditional, by band (cycles per frame): 0-2: 0.97 | 0.96; 2-4: 0.73 | 0.51; 4-8: 0.65 | 0.48;
+8-16: 0.50 | 0.34; 16-32: 0.36 | 0.26; 32-64: 0.21 | 0.20; 64-192: 0.13 | 0.14.  Regression image itself: 16.7 dB.
+48 held-out generated faces, no trained network: regression image only, 4 calls 18.08 | + 200 plain passes 19.86 (25 of 48 below 20 dB); 8 calls 20.27 |
++ von Mises phase fusion (statistical phase with measured per-frequency concentration x current image's phase), weight 0.3 / 1 / 3 / 10: 19.82 / 19.70 / 19.42 / 18.82;
+halving per step 19.76 (w=1), 19.61 (w=3); wider / narrower belief in the current image 19.30 / 19.83; 8 calls with fusion 19.82.
+Predictor start + plain passes (26.55) + fusion 0.3 / 1: 26.13 / 25.61.  Fusion is not supported: it lowers the result monotonically with its weight.

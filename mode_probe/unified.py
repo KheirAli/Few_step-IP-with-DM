@@ -269,10 +269,32 @@ def prd_setup(y):
         return (mu_ + (c.detach() @ U_[:c.numel()].flatten(1)).view(1, 3, 256, 256)).clamp(0, 1) * 2 - 1
     _NT = {}
 
+    _ST = {}
+
+    def stat_pred():
+        """STATISTICAL prediction of the image from its magnitudes in closed form (no network, no fit): ridge regression from the low-frequency log-magnitudes onto the
+        eigen-images of model samples.  Its Fourier phases, with a per-frequency reliability measured on generated images, are the statistical phase prior."""
+        if "img" not in _ST:
+            Bp = torch.load(_prf("pca_cm.pt")); mu_, U_ = Bp["mu"].to(y.device), Bp["U"].to(y.device).flatten(1); Rg = torch.load(_prf("reg_best.pt"))
+            cr = ((torch.log1p(amp.clamp(min=0))[..., 160:224, 160:224].flatten(1) - Rg["m"].to(y.device)) / Rg["s"].to(y.device) @ Rg["W"].to(y.device))[0]
+            _ST["img"] = (mu_ + (cr @ U_[:cr.numel()]).view(1, 3, 256, 256)).clamp(0, 1)
+        return _ST["img"]
+    refine.stat_init = lambda: stat_pred() * 2 - 1
+
     def soft_fit(img, rho):
         # noise-aware data-fit: the EXACT minimiser, per Fourier coefficient, of (1/2)(|c| - y)^2 + (rho'/2)|c - u|^2.
         # The magnitude moves only part of the way to the (noisy) measurement; the phase is kept.  One FFT pair.
         g = torch.nn.functional.pad((img * 0.5 + 0.5), (64, 64, 64, 64)); G = _FU.fft2_m(g); r4 = 4.0 * float(rho)
+        if float(os.environ.get("PRD_STAT", "0")) > 0:
+            # STATISTICAL PHASE FUSION (per coefficient, closed form): two independent pieces of evidence about the phase, each a von Mises distribution -
+            #   the statistics of phase given the magnitudes (direction = phase of stat_pred, concentration k_f measured per frequency on generated images), and
+            #   the current image (direction = its phase, concentration k_v = 2 a |p| / s^2, s = PRD_STATS x noise level / 2).
+            # Their product is von Mises with resultant k_f e^{i mu} + k_v e^{i theta_v}: its direction is the most probable phase.  The magnitude step then follows.
+            if "ph" not in _ST:
+                GH = _FU.fft2_m(torch.nn.functional.pad(stat_pred(), (64, 64, 64, 64))); _ST["ph"] = GH / (GH.abs() + 1e-8); _ST["kap"] = torch.load(_prf("phase_stat.pt"))["kap_reg"].to(G.device)
+            sI = float(os.environ.get("PRD_STATS", "1")) * state.get("sig", 0.5) / 2.0; kv = 2.0 * amp * G.abs() / sI ** 2
+            wf = float(os.environ["PRD_STAT"]) * float(os.environ.get("PRD_STATDECAY", "1")) ** state.get("step", (0, 1))[0]
+            Rv = wf * _ST["kap"] * _ST["ph"] + kv * G / (G.abs() + 1e-8); G = G.abs() * Rv / (Rv.abs() + 1e-8)
         if _NT.get("c") is not None and float(os.environ.get("PRD_KAPPA", "0")) > 0:
             # NON-ITERATIVE mapping to a partly LINEAR problem: inside a low-frequency disc the predictor's phases turn the measured magnitudes into
             # complex coefficients c (a linear measurement).  Per coefficient, exact minimiser of
@@ -2348,6 +2370,8 @@ def nl_entry(y, model, A_funcs, betas, iN, gamma, deltas, rhos, mu_0, classes, a
         _wh = torch.load(_wf, map_location=dev) if (_wf and os.path.exists(_wf)) else None; _pi = "cached" if _wh is not None else os.environ.get("PRD_INIT", "hio")
         if _pi == "mean":
             w0 = refine.mean_init().clamp(-1.0, 1.0)
+        if _pi == "stat":                                       # closed-form statistical start: regression prediction only (no network, no fit)
+            w0 = refine.stat_init().clamp(-1.0, 1.0)
         if _pi in ("oracle", "truth"):     # DIAGNOSTIC ONLY: start from the ground truth (or its eigenface projection)
             x0_ = (state["gt"].to(dev) + 1) / 2; Bp = torch.load(_prf("pca_cm.pt"))
             Uo = Bp["U"][:int(os.environ.get("PRD_KMAX", "512"))].to(dev).flatten(1); mo = Bp["mu"].to(dev)
