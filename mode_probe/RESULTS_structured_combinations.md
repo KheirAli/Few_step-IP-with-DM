@@ -875,3 +875,22 @@ start image -> after 4 calls (below 14 dB): predictor only, bedroom-tuned schedu
 | predictor in the fit, 8 calls | 27.02/0.358 | 25.95/0.371 | 25.59 |
 
 Current method, same single noise draw, PSNR/LPIPS: non-iterative 4 calls 23.65/0.377; predictor in the fit 24.59/0.362 (4 calls), 25.59/0.317 (8 calls). Coarse-to-fine raises PSNR by 0.4-1.3 dB and worsens LPIPS by 0.03-0.05.
+
+# Unmasked phase retrieval with the plain-passes start, full protocol (2026-12-05, `pr_er.py`, `pr_er_bed.py`)
+
+CelebA-HQ:
+| Version | Generated images (48) | Test (107, one noise draw) | Previous test result (one draw) | Test time per image |
+|---|---|---|---|---|
+| predictor + 200 plain passes, 4 calls | 26.84/0.307 | 25.54/0.335 | 23.65 (predictor only) | 1.66 s (shared GPU) |
+| predictor + 200 plain passes, 8 calls | 27.80/0.276 | 26.63/0.299 | about 25.0 (predictor only, 3 draws) | 1.55 s (shared GPU) |
+| predictor in the fit + 200 plain passes, 4 calls | 25.86/0.353 | 24.39/0.368 | 24.59 (with the TV loop) | 9.37 s (shared GPU) |
+| predictor in the fit + 200 plain passes, 8 calls | 26.80/0.299 | 25.48/0.321 | 25.59 (with the TV loop) | 8.46 s (shared GPU) |
+
+LSUN bedroom:
+| Version | Generated bedroom images (48) | Test (58, one noise draw) | Previous test result |
+|---|---|---|---|
+| predictor + 200 plain passes, 4 calls | 18.28/0.566 | 17.44/0.599 | 16.79 (predictor only, 3 draws) |
+| predictor + 200 plain passes, 8 calls | 18.38/0.537 | 17.56/0.573 | 16.83 |
+| predictor in the fit + 200 plain passes, 4 calls | 17.90/0.579 | 16.60/0.619 | 16.85 (with the TV loop) |
+
+Repeating the 4-call schedule (faces, predictor in the fit, TV loop; test, one draw): once 24.57/0.363; twice 25.13/0.329; + 4 low-noise steps 25.17/0.323; smooth 8-call schedule 25.59/0.317.
