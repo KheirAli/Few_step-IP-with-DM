@@ -1047,3 +1047,17 @@ KNN time per image (look-up + passes for the first three variants): 0.20 s
 (With the tuning faces left in the bank the look-up returns the image itself: 23.09 dB, agreement 0.995 / 0.973 - meaningless.)
 
 Network-free fitted start with the phase search / several outputs per step (24 generated faces): 4 calls 23.99 | 8 calls 24.11 | phase search 4 calls 24.29, 8 calls 24.50 | 2 / 4 / 8 outputs per step with agreement 24.09 / 24.14 / 24.16.
+
+# Unmasked phase retrieval with wavelet sparsity in the passes (2026-12-05, `pr_wavelet.py`), 48 generated faces, start image quality
+
+WAV regression start, plain passes, wavelet threshold 0.0: 17.23 dB (above 20: 7 of 48) | phase agreement 4-8: 0.90 | 8-16: 0.81 | 16-32: 0.75
+WAV regression start, plain passes, wavelet threshold 0.05: 17.84 dB (above 20: 10 of 48) | phase agreement 4-8: 0.91 | 8-16: 0.84 | 16-32: 0.80
+WAV regression start, plain passes, wavelet threshold 0.15: 17.72 dB (above 20: 11 of 48) | phase agreement 4-8: 0.91 | 8-16: 0.84 | 16-32: 0.77
+WAV regression start, plain passes, wavelet threshold 0.4: 16.80 dB (above 20: 2 of 48) | phase agreement 4-8: 0.89 | 8-16: 0.77 | 16-32: 0.69
+WAV regression start, feedback passes, wavelet threshold 0.0: 17.30 dB (above 20: 5 of 48) | phase agreement 4-8: 0.89 | 8-16: 0.80 | 16-32: 0.71
+WAV regression start, feedback passes, wavelet threshold 0.05: 17.40 dB (above 20: 4 of 48) | phase agreement 4-8: 0.90 | 8-16: 0.81 | 16-32: 0.72
+WAV regression start, feedback passes, wavelet threshold 0.15: 17.33 dB (above 20: 6 of 48) | phase agreement 4-8: 0.90 | 8-16: 0.80 | 16-32: 0.72
+WAV random start, feedback passes, wavelet threshold 0.0: 13.86 dB (above 20: 0 of 48) | phase agreement 4-8: 0.72 | 8-16: 0.63 | 16-32: 0.60
+WAV random start, feedback passes, wavelet threshold 0.05: 14.02 dB (above 20: 0 of 48) | phase agreement 4-8: 0.73 | 8-16: 0.65 | 16-32: 0.63
+WAV random start, feedback passes, wavelet threshold 0.15: 14.22 dB (above 20: 0 of 48) | phase agreement 4-8: 0.74 | 8-16: 0.66 | 16-32: 0.62
+WAV random start, feedback passes, wavelet threshold 0.4: 13.96 dB (above 20: 0 of 48) | phase agreement 4-8: 0.73 | 8-16: 0.65 | 16-32: 0.61
