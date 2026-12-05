@@ -1005,3 +1005,7 @@ P64 e   fitted start 18.82 dB (64px: 20.17; below 18 dB: 16) [0-4: 0.993 | 4-8: 
 |---|---|---|---|
 | predictor + 200 plain passes, 4 calls | 21.16/0.490 | 19.54/0.538 | 16.79 (predictor only, 3 draws) |
 | predictor + 200 plain passes, 8 calls | 21.52/0.444 | 19.77/0.492 | 16.83 |
+
+# Faces phase predictor trained three times longer (2026-12-05, phase_net_v3k8.pt, 48 epochs; held-out 23.32 dB vs 22.90)
+
+48 generated faces, predictor + 200 plain passes, 4 calls, no combination: old predictor 26.54 (start 21.53) | new 27.30 (start 22.04) | new + phase search in the data step (PRD_INNER=10) 27.50.
