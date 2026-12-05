@@ -1061,3 +1061,18 @@ WAV random start, feedback passes, wavelet threshold 0.0: 13.86 dB (above 20: 0 
 WAV random start, feedback passes, wavelet threshold 0.05: 14.02 dB (above 20: 0 of 48) | phase agreement 4-8: 0.73 | 8-16: 0.65 | 16-32: 0.63
 WAV random start, feedback passes, wavelet threshold 0.15: 14.22 dB (above 20: 0 of 48) | phase agreement 4-8: 0.74 | 8-16: 0.66 | 16-32: 0.62
 WAV random start, feedback passes, wavelet threshold 0.4: 13.96 dB (above 20: 0 of 48) | phase agreement 4-8: 0.73 | 8-16: 0.65 | 16-32: 0.61
+
+# Re-scoring on FRESH generated faces (data_genclean, seed 90777, in no bank; `pr_clean.sh`), 48 images, 4 calls, no combination
+
+CLEAN predictor (16 passes) + plain passes: fresh generated faces 26.43 dB (start 21.39; below 20 dB: 1; n=48) | old generated set 26.54
+CLEAN same + phase search: fresh generated faces 26.63 dB (start 21.39; below 20 dB: 1; n=48) | old generated set 26.74
+CLEAN predictor (48 passes) + plain passes: fresh generated faces 26.49 dB (start 21.48; below 20 dB: 1; n=48) | old generated set 27.30
+CLEAN same + phase search: fresh generated faces 26.69 dB (start 21.48; below 20 dB: 1; n=48) | old generated set 27.50
+CLEAN fitted start (no network): fresh generated faces 24.61 dB (start 22.97; below 20 dB: 2; n=48) | old generated set 24.39
+CLEAN fitted start + phase search, low-noise schedule: fresh generated faces 24.75 dB (start 22.97; below 20 dB: 5; n=48) | old generated set 24.29 (24 images)
+KNN bank 256000 block 32: nearest + 200 plain passes: start 15.29 dB (below 18: 39) | phase agreement 0-4: 0.974 | 4-8: 0.830 | 8-16: 0.734 | 16-32: 0.676 | 32-192: 0.563
+KNN bank 256000 block 32: mean of 8 + 200 plain passes: start 17.33 dB (below 18: 26) | phase agreement 0-4: 0.987 | 4-8: 0.922 | 8-16: 0.836 | 16-32: 0.744 | 32-192: 0.600
+KNN bank 256000 block 32: mean of 64 + 200 plain passes: start 17.46 dB (below 18: 23) | phase agreement 0-4: 0.986 | 4-8: 0.914 | 8-16: 0.855 | 16-32: 0.766 | 32-192: 0.606
+KNN bank 256000 block 32: best of 16 after passes + 200 plain passes: start 17.33 dB (below 18: 21) | phase agreement 0-4: 0.986 | 4-8: 0.920 | 8-16: 0.819 | 16-32: 0.715 | 32-192: 0.594
+KNN bank 256000 block 32: best of 64 after passes + 200 plain passes: start 17.91 dB (below 18: 16) | phase agreement 0-4: 0.995 | 4-8: 0.932 | 8-16: 0.836 | 16-32: 0.721 | 32-192: 0.598
+KNN time per image (look-up + passes for the first three variants): 0.20 s
