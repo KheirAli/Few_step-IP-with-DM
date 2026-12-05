@@ -950,3 +950,45 @@ Data step solved over the phase too: K exact passes z <- (crop F^-1[a phase(F P 
 Predictor + 200 plain passes (one pass: 26.55): K=3 26.67 | K=10 26.73 | K=30 26.74 | K=10 weaker tie to v (x0.3) 26.42 | K=30 x0.3 26.40 | K=30 x0.1 24.77 | K=30 x3 25.98 | K=10 over-relaxed 26.51.
 Predictor only (one pass: 24.60): K=10 25.19 | K=30 25.20 | K=30 x0.3 25.73 | K=100 x0.1 24.65.
 Closed-form statistical start + plain passes (one pass: 19.86): K=10 19.94 | K=30 19.94 | K=30 x0.3 19.87 | over-relaxed 19.83 | K=100 x0.1 19.24.
+
+# Unmasked phase retrieval, network-free fitted start: schedules, 8 calls, selection among restarts (2026-12-05, `pr_nonet.sh`), 48 generated faces
+
+NN fitted start, high-noise schedule (as before), 4 calls: 24.39 dB (n=48; below 20 dB: 2)
+NN fitted start, middle schedule, 4 calls: 24.17 dB (n=48; below 20 dB: 3)
+NN fitted start, low-noise schedule, 4 calls: 24.29 dB (n=48; below 20 dB: 4)
+NN fitted start, low-noise schedule, plain passes in place of the smoothing loop, 4 calls: 23.87 dB (n=48; below 20 dB: 6)
+NN fitted start, high-noise schedule, 8 calls: 23.95 dB (n=48; below 20 dB: 3)
+NN fitted start, low-noise schedule, 8 calls: 24.46 dB (n=48; below 20 dB: 5)
+NN fitted start, low-noise schedule, plain passes, 8 calls: 23.80 dB (n=48; below 20 dB: 7)
+NN selection, high-noise schedule (n=48): one run 24.44 | best magnitude fit of 2 runs 24.68 (below 20 dB: 1) | average of 2 24.87 | best of 2 by the truth 24.78 | best magnitude fit of 4 runs 24.72 (below 20 dB: 2) | average of 4 24.95 | best of 4 by the truth 24.90
+NN selection, low-noise schedule (n=48): one run 24.35 | best magnitude fit of 2 runs 24.65 (below 20 dB: 4) | average of 2 24.82 | best of 2 by the truth 24.73 | best magnitude fit of 4 runs 24.69 (below 20 dB: 4) | average of 4 24.90 | best of 4 by the truth 24.83
+
+# Unmasked phase retrieval (2026-12-05): longer schedules (`pr_refeed.py`, predictor-in-the-fit start), start diagnostic by frequency, 64x64 eigen-image fit (`pr_pca64.py`)
+
+| Schedule | Generated images (48) | Test images (107, one noise draw) |
+|---|---|---|
+| 4 calls (table row) | 25.65/0.357 | 24.57/0.363 |
+| 8 calls: the 4-call schedule twice | 26.27/0.329 | 25.13/0.329 |
+| 8 calls: 4-call schedule, then 4 low-noise refinements | 26.27/0.318 | 25.17/0.323 |
+| 8 calls: geometric 1.5 -> 0.03 (table row) | 26.63/0.307 | 25.70/0.317 |
+| 12 calls: the 4-call schedule three times | 26.73/0.312 | 25.71/0.310 |
+| 16 calls: geometric 1.5 -> 0.03 | 27.45/0.278 | 26.48/0.287 |
+
+Start diagnostic (24 generated faces): fitted start 22.60 dB -> 23.99 after 4 calls; 47% of its error below 16 cycles; phase agreement 8-16 / 16-32 cycles 0.94 / 0.85.
+Predictor + plain passes 21.51 -> 26.51; 13% of its error below 16 cycles, 45% above 64; agreement 0.97 / 0.88.  The model repairs high-frequency error, not low/mid-frequency phase error.
+
+64x64 eigen-image model (128k samples, up to 4096 components), fit to the low-frequency magnitudes, 48 generated faces:
+P64 f K=2048 R=64: truth projected on the components 24.48 dB [0-4: 1.000 | 4-8: 0.999 | 8-16: 0.996 | 16-32: 0.980 | 32-192: 0.768]
+P64 f   fitted start 19.78 dB (64px: 21.51; below 18 dB: 7) [0-4: 0.992 | 4-8: 0.945 | 8-16: 0.872 | 16-32: 0.783 | 32-192: 0.625] | + plain passes 19.13 dB [0-4: 0.992 | 4-8: 0.949 | 8-16: 0.886 | 16-32: 0.794 | 32-192: 0.537] | 5.7 s per image
+P64 h K=4096 R=64: truth projected on the components 24.92 dB [0-4: 1.000 | 4-8: 0.999 | 8-16: 0.996 | 16-32: 0.985 | 32-192: 0.812]
+P64 h   fitted start 20.66 dB (64px: 22.52; below 18 dB: 3) [0-4: 0.997 | 4-8: 0.975 | 8-16: 0.903 | 16-32: 0.800 | 32-192: 0.634] | + plain passes 19.94 dB [0-4: 0.998 | 4-8: 0.980 | 8-16: 0.919 | 16-32: 0.819 | 32-192: 0.547] | 2.3 s per image
+P64 i K=2048 R=256: truth projected on the components 24.48 dB [0-4: 1.000 | 4-8: 0.999 | 8-16: 0.996 | 16-32: 0.980 | 32-192: 0.768]
+P64 i   fitted start 20.01 dB (64px: 21.80; below 18 dB: 10) [0-4: 0.997 | 4-8: 0.948 | 8-16: 0.885 | 16-32: 0.800 | 32-192: 0.645] | + plain passes 19.27 dB [0-4: 0.998 | 4-8: 0.951 | 8-16: 0.892 | 16-32: 0.800 | 32-192: 0.541] | 2.2 s per image
+P64 b K=2048 R=128: truth projected on the components 24.48 dB [0-4: 1.000 | 4-8: 0.999 | 8-16: 0.996 | 16-32: 0.980 | 32-192: 0.768]
+P64 b   fitted start 20.54 dB (64px: 22.48; below 18 dB: 5) [0-4: 0.998 | 4-8: 0.972 | 8-16: 0.909 | 16-32: 0.801 | 32-192: 0.632] | + plain passes 19.84 dB [0-4: 0.998 | 4-8: 0.978 | 8-16: 0.923 | 16-32: 0.817 | 32-192: 0.544] | 2.3 s per image
+P64 d K=2048 R=64: truth projected on the components 24.48 dB [0-4: 1.000 | 4-8: 0.999 | 8-16: 0.996 | 16-32: 0.980 | 32-192: 0.768]
+P64 d   fitted start 20.46 dB (64px: 22.45; below 18 dB: 5) [0-4: 0.998 | 4-8: 0.965 | 8-16: 0.906 | 16-32: 0.804 | 32-192: 0.646] | + plain passes 19.73 dB [0-4: 0.998 | 4-8: 0.971 | 8-16: 0.917 | 16-32: 0.808 | 32-192: 0.543] | 1.3 s per image
+P64 a K=2048 R=32: truth projected on the components 24.48 dB [0-4: 1.000 | 4-8: 0.999 | 8-16: 0.996 | 16-32: 0.980 | 32-192: 0.768]
+P64 a   fitted start 20.49 dB (64px: 22.44; below 18 dB: 4) [0-4: 0.997 | 4-8: 0.972 | 8-16: 0.902 | 16-32: 0.798 | 32-192: 0.633] | + plain passes 19.82 dB [0-4: 0.997 | 4-8: 0.978 | 8-16: 0.919 | 16-32: 0.815 | 32-192: 0.545] | 1.8 s per image
+P64 c K=2048 R=128: truth projected on the components 24.48 dB [0-4: 1.000 | 4-8: 0.999 | 8-16: 0.996 | 16-32: 0.980 | 32-192: 0.768]
+P64 c   fitted start 20.81 dB (64px: 22.87; below 18 dB: 3) [0-4: 0.999 | 4-8: 0.975 | 8-16: 0.910 | 16-32: 0.800 | 32-192: 0.632] | + plain passes 20.11 dB [0-4: 0.999 | 4-8: 0.980 | 8-16: 0.927 | 16-32: 0.817 | 32-192: 0.545] | 7.8 s per image
