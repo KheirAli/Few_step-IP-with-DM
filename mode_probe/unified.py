@@ -281,6 +281,12 @@ def prd_setup(y):
             kap = float(os.environ["PRD_KAPPA"]) * r4 * float(os.environ.get("PRD_KDECAY", "0.5")) ** state.get("step", (0, 1))[0] * _NT["M"]
             Gz = (r4 * G + kap * _NT["c"]) / (r4 + kap); re_ = r4 + kap; G = Gz / (Gz.abs() + 1e-8) * (amp + re_ * Gz.abs()) / (1 + re_)
             return (_FU.ifft2_m(G).real * S)[..., 64:320, 64:320].clamp(0, 1) * 2 - 1
+        if float(os.environ.get("PRD_SAYRE", "0")) > 0:
+            # TANGENT-FORMULA phase update (crystallographic direct methods): for a non-negative image the phase of F[x] nearly equals the phase of F[x^2]
+            # (= the self-convolution of the spectrum).  The anchor's phase is moved a fraction PRD_SAYRE of the way to that phase before the magnitude formula.
+            G2 = _FU.fft2_m(g.clamp(0, 1) ** 2); ws_ = float(os.environ["PRD_SAYRE"]); Gm = (1 - ws_) * G / (G.abs() + 1e-8) + ws_ * G2 / (G2.abs() + 1e-8); G = G.abs() * Gm / (Gm.abs() + 1e-8)
+            G = G / (G.abs() + 1e-8) * (amp + r4 * G.abs()) / (1 + r4)
+            return (_FU.ifft2_m(G).real * S)[..., 64:320, 64:320].clamp(0, 1) * 2 - 1
         if _NT.get("c") is not None and float(os.environ.get("PRD_ARC", "0")) > 0:
             # RESTRICTED PHASE SET (PRD_ARC = half-width in radians, PRD_ARCDECAY = widening factor per step): inside the low-frequency disc the phase of every
             # coefficient is confined to an arc around the predictor's phase.  Per coefficient the constrained minimiser is the usual magnitude formula applied

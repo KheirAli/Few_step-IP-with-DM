@@ -839,3 +839,13 @@ Quick tests, non-iterative start, 48 held-out generated images, 4 calls, no comb
 coarse-to-fine magnitude fitting (PRD_BAND=1) 24.95; first noise 1.5: 24.34; noise 3.0, 0.7: 23.71; that + coarse-to-fine 24.55; data step 10x tighter 23.49; 10x looser 23.10.
 Phase confined to an arc around the predictor's phase inside a low-frequency disc (PRD_ARC, closed form per coefficient): +-0.5 rad r32: 23.93; +-1.0: 24.31; +-1.5: 24.49;
 +-0.5 widening x1.6 per step: 24.37; r16 +-0.5: 24.39; r16 +-1.0: 24.53.  All below the unrestricted 24.60: the model's own phases are better than the predictor's.
+
+# Phase retrieval: literature scan of usable mathematics / physics, with checks on our data (2026-12-05)
+
+Checks on 256-512 generated faces (grey, padded to 384): oversampling 1.5x per dimension, 2.25x in total (autocorrelation would need 511 samples per dimension: it is aliased);
+triplet (closure) phase phi(h)+phi(k)-phi(h+k): mean cosine 0.09 (offsets <= 4 cycles) falling to 0.00 (magnitude-weighted 0.31 -> about 0.1): no usable triplet relation;
+Sayre / tangent relation phase(F[x]) vs phase(F[x^2]): mean cosine 0.86-0.92 at all radii, but it holds for any non-negative image.
+Tangent-formula phase update inside the data step (PRD_SAYRE, 48 generated images, baseline 24.60): weight 0.2 -> 22.07, 0.5 -> 17.50, 1.0 -> 13.59 dB. Not supported.
+Sources: OSS arXiv 1211.4519; GPS arXiv 1803.05610; holographic phase retrieval arXiv 1901.06453, 1902.02492; Bendory-Beinert-Eldar survey arXiv 1705.09590; overview arXiv 1510.07713;
+Marchesini benchmark arXiv physics/0603201; Hilbert-transform (minimum-phase) retrieval, Shenoy-Mulleti-Seelamantula IEEE TSP 2018; direct methods (Sayre 1952; Karle-Hauptman tangent formula);
+bispectrum arXiv 1812.05152.
