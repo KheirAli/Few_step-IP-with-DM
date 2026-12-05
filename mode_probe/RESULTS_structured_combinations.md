@@ -849,3 +849,29 @@ Tangent-formula phase update inside the data step (PRD_SAYRE, 48 generated image
 Sources: OSS arXiv 1211.4519; GPS arXiv 1803.05610; holographic phase retrieval arXiv 1901.06453, 1902.02492; Bendory-Beinert-Eldar survey arXiv 1705.09590; overview arXiv 1510.07713;
 Marchesini benchmark arXiv physics/0603201; Hilbert-transform (minimum-phase) retrieval, Shenoy-Mulleti-Seelamantula IEEE TSP 2018; direct methods (Sayre 1952; Karle-Hauptman tangent formula);
 bispectrum arXiv 1812.05152.
+
+# Unmasked phase retrieval: classical start-stage loops after the predictor (2026-12-05, `classic_loop`, PRD_CLASSIC)
+
+48 held-out generated images, 4 calls, no combination. Start image PSNR -> after 4 model calls (images below 20 dB):
+predictor only 22.15 -> 24.60 (0) | + 80 magnitude + total-variation passes (our iterative starts) 24.10 -> 25.78 (0) | + 50 plain alternating passes 21.65 -> 26.35 (0) |
++ 200 plain 21.53 -> 26.54 (0) | + 500 plain 21.40 -> 26.51 | + 1000 plain 21.33 -> 26.46 | + 200 plain noise-aware 21.88 -> 26.47 |
++ 200 feedback (HIO, hard magnitudes) 17.07 -> 19.23 (28) | + 200 feedback noise-aware 21.67 -> 26.32 | 20 feedback : 1 plain, hard 20.00 -> 24.46 (4); noise-aware 21.67 -> 26.32 |
++ 200 feedback + smoothing outside the support (OSS), hard 20.37 -> 25.18 (5); noise-aware 21.76 -> 26.35 | + 200 plain then coarse-to-fine data step 21.53 -> 25.44 |
++ 200 plain + 80 TV passes 24.43 -> 26.22 | mean image + 500 plain passes, no predictor 14.88 -> 15.81 (45) | mean image + 500 feedback noise-aware 14.93 -> 15.77 (45).
+Reading: plain alternating passes after the predictor give +1.9 dB over the predictor alone and +0.8 dB over our TV-based loop, although they LOWER the start image's PSNR;
+feedback and outside-support smoothing add nothing over plain passes; without the predictor the classical loops fail.
+
+# LSUN bedroom, unmasked phase retrieval: plain alternating passes after the predictor (2026-12-05), 48 generated bedroom images, 4 calls, no combination
+start image -> after 4 calls (below 14 dB): predictor only, bedroom-tuned schedule 16.59 -> 17.44 (10) | + 200 plain passes 16.23 -> 18.72 (8) | lower-noise schedule: predictor only 17.12 (10),
++ 50 passes 17.74 (12), + 200 passes 17.90 (12), + 1000 passes 17.91 (11), + 200 feedback noise-aware 17.85 (10) | intermediate schedule + 200 passes 18.34 (8).
+
+# Unmasked phase retrieval, coarse-to-fine data step, full protocol (2026-12-05, `pr_band.py`)
+
+| Version | Coarse-to-fine: generated images | Coarse-to-fine: test (one noise draw) | Current method: test (one noise draw) |
+|---|---|---|---|
+| non-iterative start, 4 calls | 26.44/0.381 | 24.91/0.411 | 23.65 |
+| non-iterative start, 8 calls | 26.93/0.367 | 25.48/0.401 | about 25.0 (3 draws) |
+| predictor in the fit, 4 calls | 26.40/0.380 | 25.29/0.390 | 24.59 |
+| predictor in the fit, 8 calls | 27.02/0.358 | 25.95/0.371 | 25.59 |
+
+Current method, same single noise draw, PSNR/LPIPS: non-iterative 4 calls 23.65/0.377; predictor in the fit 24.59/0.362 (4 calls), 25.59/0.317 (8 calls). Coarse-to-fine raises PSNR by 0.4-1.3 dB and worsens LPIPS by 0.03-0.05.

@@ -347,6 +347,26 @@ def prd_setup(y):
                 opt.step(closure); C = torch.cat([ck.detach(), C[:, k:]], 1)
         return C
 
+    def classic_loop(img, n, mode="hio", beta=0.9, r=0.0):
+        """Classical start-stage loops (FFTs only), n iterations from img:
+          er    : plain alternating projections (magnitude, then support and range)
+          hio   : hybrid input-output feedback (where the constraints are violated the pixel is pushed back by beta times the violation instead of being zeroed)
+          hioer : 20 feedback iterations, 1 plain iteration, repeated (Marchesini's recommendation)
+          oss   : feedback + smoothing of everything OUTSIDE the support with a Gaussian filter that narrows in ten stages (oversampling smoothness, Rodriguez et al. 2013)
+        All end with 10 plain iterations.  r > 0 makes the magnitude step noise-aware (moves only part of the way to the measured magnitude)."""
+        g = torch.nn.functional.pad((img * 0.5 + 0.5).clamp(0, 1), (64, 64, 64, 64)); Sb = S > 0; ii_ = torch.arange(384, device=g.device).float() - 192; k2 = (ii_[:, None] ** 2 + ii_[None, :] ** 2)
+        for it in range(n + 10):
+            G = _FU.fft2_m(g); gp = _FU.ifft2_m(G / (G.abs() + 1e-8) * (amp + r * G.abs()) / (1 + r)).real; ok = Sb & (gp >= 0) & (gp <= 1)
+            plain = (it >= n) or mode == "er" or (mode == "hioer" and it % 21 == 20)
+            gn = torch.where(Sb, gp.clamp(0, 1), torch.zeros_like(gp)) if plain else torch.where(ok, gp, g - beta * gp)
+            if mode == "oss" and it < n:
+                al = 384.0 * (1.0 / 384.0 ** 2) ** (float(it // max(n // 10, 1)) / 9.0)          # filter width in frequency samples: 384 -> 1/384 over ten stages
+                gs_ = _FU.ifft2_m(_FU.fft2_m(torch.where(Sb, torch.zeros_like(gn), gn)) * torch.exp(-0.5 * k2 / al ** 2)).real; gn = torch.where(Sb, gn, gs_)   # only the part outside the support is smoothed
+            g = gn
+        return (g * S)[..., 64:320, 64:320].clamp(0, 1) * 2 - 1
+
+    refine.classic_loop = classic_loop
+
     def tv_loop(img, n, lam=0.05, r=1.0, band=None):
         # plug-and-play coarse refinement with a classical prior: noise-aware magnitude fit, then a total-variation denoiser (FFTs only)
         x = (img * 0.5 + 0.5).clamp(0, 1)
@@ -2344,6 +2364,8 @@ def nl_entry(y, model, A_funcs, betas, iN, gamma, deltas, rhos, mu_0, classes, a
 
         def _run_from(w0):
             r0 = _ps(w0, gt_) if gt_ is not None else float("nan"); ncm = 0
+            if os.environ.get("PRD_CLASSIC", "") and _wh is None:
+                w0 = refine.classic_loop(w0, int(os.environ.get("PRD_CLN", "200")), os.environ["PRD_CLASSIC"], float(os.environ.get("PRD_CLBETA", "0.9")), float(os.environ.get("PRD_CLR", "0"))).clamp(-1.0, 1.0)
             if int(os.environ.get("PRD_TV", "0")) > 0 and _wh is None:
                 w0 = refine.tv_loop(w0, int(os.environ["PRD_TV"])).clamp(-1.0, 1.0)
             if _wh is not None:
