@@ -992,3 +992,16 @@ P64 a K=2048 R=32: truth projected on the components 24.48 dB [0-4: 1.000 | 4-8:
 P64 a   fitted start 20.49 dB (64px: 22.44; below 18 dB: 4) [0-4: 0.997 | 4-8: 0.972 | 8-16: 0.902 | 16-32: 0.798 | 32-192: 0.633] | + plain passes 19.82 dB [0-4: 0.997 | 4-8: 0.978 | 8-16: 0.919 | 16-32: 0.815 | 32-192: 0.545] | 1.8 s per image
 P64 c K=2048 R=128: truth projected on the components 24.48 dB [0-4: 1.000 | 4-8: 0.999 | 8-16: 0.996 | 16-32: 0.980 | 32-192: 0.768]
 P64 c   fitted start 20.81 dB (64px: 22.87; below 18 dB: 3) [0-4: 0.999 | 4-8: 0.975 | 8-16: 0.910 | 16-32: 0.800 | 32-192: 0.632] | + plain passes 20.11 dB [0-4: 0.999 | 4-8: 0.980 | 8-16: 0.927 | 16-32: 0.817 | 32-192: 0.545] | 7.8 s per image
+
+64x64 eigen-image fit, last two variants (e: prior 1e-2; g: 1024 components, prior 1e-3):
+P64 g K=1024 R=64: truth projected on the components 23.78 dB [0-4: 1.000 | 4-8: 0.999 | 8-16: 0.994 | 16-32: 0.963 | 32-192: 0.710]
+P64 g   fitted start 20.17 dB (64px: 22.01; below 18 dB: 7) [0-4: 0.997 | 4-8: 0.964 | 8-16: 0.897 | 16-32: 0.803 | 32-192: 0.650] | + plain passes 19.57 dB [0-4: 0.998 | 4-8: 0.970 | 8-16: 0.910 | 16-32: 0.799 | 32-192: 0.539] | 32.7 s per image
+P64 e K=2048 R=64: truth projected on the components 24.48 dB [0-4: 1.000 | 4-8: 0.999 | 8-16: 0.996 | 16-32: 0.980 | 32-192: 0.768]
+P64 e   fitted start 18.82 dB (64px: 20.17; below 18 dB: 16) [0-4: 0.993 | 4-8: 0.926 | 8-16: 0.856 | 16-32: 0.804 | 32-192: 0.646] | + plain passes 18.53 dB [0-4: 0.994 | 4-8: 0.930 | 8-16: 0.863 | 16-32: 0.765 | 32-192: 0.528] | 41.6 s per image
+
+# Bedroom unmasked phase retrieval with the predictor retrained on 256k generated bedrooms (2026-12-05, `bedpr_more.sh`, `pr_er_bed3.py`; held-out predictor quality 19.49 dB vs 18.1)
+
+| Version | Generated bedroom images (48) | Test (58, one noise draw) | Previous test result |
+|---|---|---|---|
+| predictor + 200 plain passes, 4 calls | 21.16/0.490 | 19.54/0.538 | 16.79 (predictor only, 3 draws) |
+| predictor + 200 plain passes, 8 calls | 21.52/0.444 | 19.77/0.492 | 16.83 |
