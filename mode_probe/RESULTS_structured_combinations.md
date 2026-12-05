@@ -1009,3 +1009,12 @@ P64 e   fitted start 18.82 dB (64px: 20.17; below 18 dB: 16) [0-4: 0.993 | 4-8: 
 # Faces phase predictor trained three times longer (2026-12-05, phase_net_v3k8.pt, 48 epochs; held-out 23.32 dB vs 22.90)
 
 48 generated faces, predictor + 200 plain passes, 4 calls, no combination: old predictor 26.54 (start 21.53) | new 27.30 (start 22.04) | new + phase search in the data step (PRD_INNER=10) 27.50.
+
+# Faces unmasked phase retrieval with the longer-trained predictor, full protocol (2026-12-05, `pr_er3.py`)
+
+| Version | Generated images (48) | Test (107, one noise draw) | Previous test result (one draw) | Test time per image |
+|---|---|---|---|---|
+| longer-trained predictor + 200 plain passes, 4 calls | 27.70/0.288 | 25.66/0.333 | 25.54/0.335 | 1.29 s (shared GPU) |
+| the same, 8 calls | 28.37/0.265 | 26.68/0.298 | 26.63/0.299 | 1.61 s (shared GPU) |
+| + phase search in the data step (10 passes), 4 calls | 27.91/0.283 | 25.86/0.329 | 25.54/0.335 | 1.29 s (shared GPU) |
+| + phase search in the data step, 8 calls | 28.78/0.258 | 27.15/0.286 | 26.63/0.299 | 2.27 s (shared GPU) |
