@@ -2347,9 +2347,22 @@ def nl_entry(y, model, A_funcs, betas, iN, gamma, deltas, rhos, mu_0, classes, a
             if os.environ.get("PRD_FINAL", "0") == "1":
                 x = refine(x, ER_).clamp(-1.0, 1.0)
             rec["nfe"] += ncm; rec["misfit"] = float((A_funcs.A(x) - y).norm() / y.norm()); rec["ref0"] = r0
+            if M_sel > 0: rec["nfe"] += M_sel; rec["cmsel"] = _cmsel
             if gt_ is not None:
                 rec["ref"] = _ps(w0, gt_); rec["ref_flip"] = _ps(torch.flip(w0, dims=(2, 3)), gt_); rec["psnr"] = _ps(x, gt_); rec["psnr_flip"] = _ps(torch.flip(x, dims=(2, 3)), gt_)
             return x, rec, xf
+        M_sel = int(os.environ.get("PRD_CMSEL", "0")); _cmsel = None
+        if M_sel > 0 and _wh is None:
+            # RANDOMISED STARTS JUDGED BY THE MODEL (PRD_CMSEL=M, PRD_CMSEL_SIG=noise level): M noisy copies of the start go through ONE model call each (one batch);
+            # every output is a plausible image, usually with different phases.  The one whose Fourier magnitudes agree best with the MEASUREMENT is kept as the new
+            # start (no ground truth is used).  Costs M model calls, which are added to the count.
+            import functions.fft_util as _FU2
+            sg_ = float(os.environ.get("PRD_CMSEL_SIG", "1.0")); xin_ = w0.expand(M_sel, -1, -1, -1) + sg_ * torch.randn(M_sel, *w0.shape[1:], device=dev)
+            out_ = torch.cat([cm(model, xin_[i_:i_ + 8], torch.full((xin_[i_:i_ + 8].shape[0],), sg_, device=dev)) for i_ in range(0, M_sel, 8)])
+            mis_ = ((_FU2.fft2_m(torch.nn.functional.pad(out_ * 0.5 + 0.5, (64, 64, 64, 64))).abs() - refine.amp) ** 2).flatten(1).mean(1); j_ = int(mis_.argmin())
+            if gt_ is not None:
+                pc_ = [_ps(out_[i_:i_ + 1], gt_) for i_ in range(M_sel)]; _cmsel = [_ps(w0, gt_), pc_[j_], max(pc_), min(pc_)]
+            w0 = out_[j_:j_ + 1].clone()
         K_top = int(os.environ.get("PRD_TOPK", "1")); cl = getattr(refine, "cands", None)
         starts = [w0] * K_top if (K_top == 1 or cl is None or os.environ.get("PRD_TOPSAME", "0") == "1") else [c_.clamp(-1.0, 1.0) for c_ in cl[:K_top]]
         runs = [_run_from(w_) for w_ in starts]; jb = min(range(len(runs)), key=lambda j: runs[j][1]["misfit"]); x, rec, xf = runs[jb]

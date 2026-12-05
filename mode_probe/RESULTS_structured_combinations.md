@@ -815,3 +815,15 @@ ORSEL gamma on generated images: minimiser 32.59/0.145 | one-bit rule x0.5: 31.8
 Summary (test PSNR): HDR - minimiser 26.42, measured s_t 25.83, one-bit rule 24.18, empirical table 26.91. Quantisation - 31.33, 30.87, 30.83, 31.22.
 Tone curve - 33.22, 32.98, 32.46, 33.24. One-bit - nearest point 27.61, measured s_t 28.75, fixed fractions 29.56, empirical table 28.35.
 A Gaussian posterior mean does not help HDR, quantisation or tone curve under any of the three width rules; on one-bit it helps under both, most with the fixed fractions.
+
+# Unmasked phase retrieval: start quality, and randomised starts judged by the model (2026-12-04)
+
+Diagnosis from the stored CelebA-HQ test runs: start image -> output: predictor in the fit 22.65 -> 24.59 (4 calls), 22.59 -> 25.59 (8 calls); non-iterative 20.89 -> 23.65.
+Correlation of output PSNR with start PSNR 0.96-0.99; best-start third reaches 28.8 dB at 8 calls, worst third 21.6; flipped output never closer to the truth.
+
+Randomised starts judged by the model (`PRD_CMSEL=M`, `PRD_CMSEL_SIG`): M noisy copies of the start, one model call each, keep the output with the smallest magnitude misfit.
+Non-iterative start, 48 held-out generated images, no combination:
+no selection (4 calls) 24.60 | M=8, noise 0.3 (12 calls) 24.53 | M=8, noise 0.5 (12 calls) 24.48 | M=32, noise 0.5 (36 calls) 24.50.
+Candidates: start 22.15 dB; chosen 22.6-22.8; best candidate 22.7-22.8; worst 22.4-22.7. The model's outputs from different noise draws differ by about 0.1-0.3 dB:
+there is no diversity to select from. Not supported.
+Literature note: DPS / DAPS report phase retrieval as the best of 4 runs chosen with the ground truth (SITCOM arXiv 2410.04479; PC-DAPS arXiv 2610.31592); our DAPS number (26.70) is a single run.
