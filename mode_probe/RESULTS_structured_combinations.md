@@ -1176,3 +1176,14 @@ Ours without any trained model (final tables, test): SR 28.28/0.297 | deblur 29.
 | mri8 | 27.89/0.293 | 25.60/0.451 | 26.44/0.451 | 26.98/0.419 | 27.82/0.319 | 28.38/0.287 | 28.70/0.270 | 29.20/0.257 |
 
 Forward time per image: 0.04M 3.7 ms | 0.16M 3.9 | 0.64M 4.9 | 2.6M 6.6 | 10M 11.0 | 23M 19.5 ms (shared GPU).
+
+# Unmasked phase retrieval, final configuration, three noise draws (2026-12-06, `pr_final3.py`)
+
+| faces, calls | draw 0 | draw 1 | draw 2 | mean of three draws | time per image |
+|---|---|---|---|---|---|
+| 4 | 26.36/0.315 | 26.32/0.315 | 26.31/0.315 | 26.33/0.315 | 1.27 s |
+| 8 | 27.66/0.274 | 27.67/0.274 | 27.63/0.275 | 27.65/0.275 | 2.29 s |
+| bed, calls | draw 0 | draw 1 | draw 2 | mean of three draws | time per image |
+|---|---|---|---|---|---|
+| 4 | 19.67/0.538 | 19.95/0.533 | 19.91/0.533 | 19.85/0.535 | 0.90 s |
+| 8 | 20.15/0.478 | 20.45/0.473 | 20.42/0.472 | 20.34/0.474 | 1.34 s |

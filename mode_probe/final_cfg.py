@@ -24,3 +24,8 @@ _p = json.load(open(f"{L}/sched_cd2_pru_t05.json"))["4"]; _S4 = f"{sg(_p['sig'],
 FINAL["pr_unmasked_4"] = ("deblur_nl", f"{_NET} {_S4}", "prtN4_zband8_pruN4.pt", 4, "pruN4"); FINAL["pr_unmasked_8"] = ("deblur_nl", f"{_NET} {_S8}", "prtN8_zband8_pruN8.pt", 8, "pruN8")
 FINAL["pr_unmasked_free_4"] = ("deblur_nl", f"{_FREE} {_S4}", "prtF4_zband8_pruF4.pt", 4, "pruF4")
 _d = json.load(open(f"{L}/sched_cd2_prd_t05.json"))["4"]; FINAL["pr_unmasked_noniter_4"] = ("deblur_nl", f"{_ND} TILT=0.5 {sg(_d['sig'], _d['told'])}", "a2D4_zband8_prdD4.pt", 4, "prdD4")
+# ---- 6 December 2026: unmasked phase retrieval = predictor (504k model samples, tuning faces excluded) + 200 plain passes + 10-pass phase search in every data step ----
+FINAL["pr_unmasked_netfit_4"] = FINAL["pr_unmasked_4"]; FINAL["pr_unmasked_netfit_8"] = FINAL["pr_unmasked_8"]          # the previous table rows
+_tvf = lambda ex: " ".join(t for t in ex.split() if not t.startswith(("PRD_TV=", "PRD_NET="))) + " PRD_TV=0 PRD_CLASSIC=er PRD_CLN=200 PRD_NET=v5k8 PRD_INNER=10"
+_d4 = FINAL["pr_unmasked_noniter_4"][1]; _d8 = " ".join(t for t in _d4.split() if not t.startswith(("SIGS=", "SIGPOS=", "SIGTOLD="))) + " SIGS=" + ",".join(f"{v:.4f}" for v in gs(1.0, 8))
+FINAL["pr_unmasked_4"] = ("deblur_nl", _tvf(_d4), "prf4_zband8_prf4.pt", 4, "prf4"); FINAL["pr_unmasked_8"] = ("deblur_nl", _tvf(_d8), "prf8_zband8_prf8.pt", 8, "prf8")

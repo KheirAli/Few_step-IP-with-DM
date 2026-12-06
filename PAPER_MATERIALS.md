@@ -217,7 +217,8 @@ frequency-weighted variant (SR aside: deblur, inpainting, nonlinear deblur, quan
 
 - CelebA-HQ, unmasked: (a) non-iterative: phase predictor -> one inverse transform (23.63/0.377 at 4 calls, 25.01/0.336 at 8, no failures, about 1 s);
   (b) training-free iterative: regression on magnitude features -> 16 eigenface fits -> 80 passes (24.18/0.371, 25.18/0.328; 0.6-0.9% failures);
-  (c) predictor inside the fit (table row): 24.63/0.362, 25.69/0.317, no failures. DAPS: 26.70/0.308.
+  (c) predictor inside the fit (previous table row): 24.63/0.362, 25.69/0.317, no failures. DAPS: 26.70/0.308.
+  (d) FINAL since 6 Dec 2026: predictor (504k model samples) + 200 plain passes + 10-pass phase search in every data step, three draws: 26.33/0.315 (4 calls), 27.65/0.275 (8 calls); bedroom 19.85/0.535, 20.34/0.474 (DAPS 20.06/0.457).
 - Bedroom, unmasked: the same three starts rebuilt from generated bedroom images reach only 16.6 to 17.0 dB (DAPS 20.06/0.457).
   The start image is the bottleneck (about 16.1 dB); a mean image, eigen-images and a small predictor do not capture unaligned scenes.
   **Report as a limitation.**

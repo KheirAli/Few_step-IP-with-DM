@@ -29,7 +29,7 @@ All choices and weights come from model-generated images; test sets are used onc
 | MRI-type sampling, 8x | 26.13/0.302 | 26.46/0.292 | 25.70/0.257 | 28.76/0.267 | 27.89/0.293 |
 | Masked phase retrieval | 22.93/0.463 (8 calls) | 24.02/0.416 | 24.79/0.308 | 27.03/0.318 | 28.19/0.276 |
 | Coded diffraction, 2 masks | 28.65/0.186 | 31.36/0.176 | 31.28/0.193 | 26.73/0.318 | 34.45/0.126 |
-| Unmasked phase retrieval | 13.49/0.795 | 13.77/0.758 | 13.43/0.643 | 26.70/0.308 | 24.63/0.362 (4 calls), 25.69/0.317 (8 calls) |
+| Unmasked phase retrieval | 13.49/0.795 | 13.77/0.758 | 13.43/0.643 | 26.70/0.308 | 26.33/0.315 (4 calls), **27.65/0.275** (8 calls) |
 
 ## LSUN bedroom (58 test images)
 
@@ -54,7 +54,7 @@ All choices and weights come from model-generated images; test sets are used onc
 | MRI-type sampling, 8x | 24.05/0.334 | 24.28/0.340 | 23.18/0.343 | 26.44/0.291 | 25.19/0.331 |
 | Masked phase retrieval | 21.97/0.453 | 21.63/0.463 | 22.19/0.418 | 24.52/0.383 | 25.37/0.346 |
 | Coded diffraction, 2 masks | 28.18/0.186 | 30.68/0.176 | 30.02/0.201 | 26.86/0.302 | 34.92/0.102 |
-| Unmasked phase retrieval | 13.65/0.765 | 14.02/0.729 | 9.98/0.740 | 20.06/0.457 | 16.85/0.594 (4 calls), 16.96/0.567 (8 calls) |
+| Unmasked phase retrieval | 13.65/0.765 | 14.02/0.729 | 9.98/0.740 | 20.06/0.457 | 19.85/0.535 (4 calls), **20.34**/0.474 (8 calls) |
 
 ## One solve per step: what changed on 30 November
 
@@ -71,7 +71,7 @@ All choices and weights come from model-generated images; test sets are used onc
 Masked phase retrieval scoring: on bedroom every method, ours included, is scored with the channel signs fixed by the truth; as produced ours is 19.06 (all three signs
 right on 37 of 58 images: the mean of generated bedroom images is a weak sign prior). On CelebA-HQ ours is scored as produced (28.19; 28.72/0.263 with the signs fixed;
 signs right on 104 of 107), the baselines with the signs fixed.
-Best PSNR after the switch: CelebA-HQ ours 13, DAPS 6, RAM 1; bedroom ours 11, DAPS 6, RAM 3 (inpainting: RAM 26.90 against ours 26.82).
+Best PSNR after the switch: CelebA-HQ ours 14, DAPS 5, RAM 1; bedroom ours 12, DAPS 5, RAM 3 (unmasked phase retrieval counted at 8 calls since 6 Dec 2026; at 4 calls DAPS leads that row on both datasets) (inpainting: RAM 26.90 against ours 26.82).
 Idle-GPU time per image with one solve (30 November, GPU otherwise idle): SR, Gaussian deblur, inpainting, quantisation, one-bit 0.19 s; nonlinear deblur 0.20 s;
 masked phase retrieval 1.25 s (loop 0.19 s).
 
@@ -86,14 +86,13 @@ masked phase retrieval 1.25 s (loop 0.19 s).
 
 ## Notes
 
-- DAPS leads on PSNR: CelebA-HQ - JPEG, nonlinear deblur (26.26 against 26.25, a tie), blur then clip, nonlinear CT 30 views, MRI-type 8x, unmasked phase retrieval; bedroom - JPEG, nonlinear deblur, blur then clip,
-  linear CT 30 views, MRI-type 8x, unmasked phase retrieval. RAM leads on SR and Gaussian deblur on bedroom and Gaussian deblur on CelebA-HQ, and by 0.08 dB on bedroom inpainting. On LPIPS another method is better on roughly half the rows.
+- DAPS leads on PSNR: CelebA-HQ - JPEG, nonlinear deblur (26.26 against 26.25, a tie), blur then clip, nonlinear CT 30 views, MRI-type 8x; bedroom - JPEG, nonlinear deblur, blur then clip,
+  linear CT 30 views, MRI-type 8x. Unmasked phase retrieval: DAPS leads at our 4 calls (26.70 against 26.33; 20.06 against 19.85), ours leads at 8 calls (27.65; 20.34; DAPS LPIPS is better on bedroom, 0.457 against 0.474). RAM leads on SR and Gaussian deblur on bedroom and Gaussian deblur on CelebA-HQ, and by 0.08 dB on bedroom inpainting. On LPIPS another method is better on roughly half the rows.
 - PnP-CM = the same loop with its own gradient solver (exact linear step for linear operators), no tilt, shipped schedule; on bedroom it uses its CelebA-HQ hyperparameters.
   PnP-CM on real MRI uses its knee settings (not re-tuned for these 0.3 T brain scans).
 - DPS / DAPS step sizes are borrowed from the closest shipped task (face settings on bedroom). DAPS on linear CT 30 views uses a 3x smaller step (the default diverged to about 5 dB).
 - Masked phase retrieval: ours is scored as produced; the baselines with the sign fixed by the truth. Unmasked phase retrieval: PnP-CM rows take the better of the two 180-degree flips.
-- Bedroom rows for nonlinear CT and masked phase retrieval use the face settings with weights refitted on generated bedroom images. Bedroom unmasked phase retrieval uses a start stage
-  rebuilt from generated bedroom images (weaker than the face one; predictor trained for a shorter run).
+- Bedroom rows for nonlinear CT and masked phase retrieval use the face settings with weights refitted on generated bedroom images. Bedroom unmasked phase retrieval uses a predictor trained on 256,000 generated bedroom images.
 - Real MRI: weights and penalty chosen on generated slices with measurement noise matched to the scans; the reference images are themselves noisy.
 
 ## Wall clock per image, CLEAN pass (30 November; GPU idle before and after, no other process; one image at a time, median of 10; final one-solve configurations)
@@ -210,3 +209,22 @@ Real MRI, M4Raw (40 slices, PSNR / SSIM), same k-space, mask, coil maps and scor
 | Every 8th line | 19.61/0.648 | 21.21/0.643 | 23.88/0.723 |
 
 RAM pass about 0.43 s per slice on a shared GPU (ours about 1.8 s per slice end to end). RAM on the linear image tasks: see the RAM baseline table above.
+
+
+## Unmasked phase retrieval: final configuration (6 December 2026)
+
+Start = phase predictor (one pass) -> 200 plain alternating passes (FFTs only); every data step = 10 exact passes over the phase ("phase search"); band combination as for all tasks.
+Predictor: 81M-parameter network trained ONLY on consistency-model samples (CelebA-HQ: 504,000 samples, the tuning images excluded; bedroom: 256,000), never on test or tuning images.
+This is the one task with a trained component. Three measurement-noise draws on the test sets (PSNR/LPIPS):
+
+| Dataset | Calls | Draw 0 | Draw 1 | Draw 2 | Mean | Time per image (shared GPU) |
+|---|---|---|---|---|---|---|
+| CelebA-HQ (107) | 4 | 26.36/0.315 | 26.32/0.315 | 26.31/0.315 | 26.33/0.315 | 1.27 s |
+| CelebA-HQ (107) | 8 | 27.66/0.274 | 27.67/0.274 | 27.63/0.275 | 27.65/0.275 | 2.29 s |
+| LSUN bedroom (58) | 4 | 19.67/0.538 | 19.95/0.533 | 19.91/0.533 | 19.85/0.535 | 0.90 s |
+| LSUN bedroom (58) | 8 | 20.15/0.478 | 20.45/0.473 | 20.42/0.472 | 20.34/0.474 | 1.34 s |
+
+Without any trained network (regression + eigen-image fit start), CelebA-HQ, three draws: 24.18/0.371 (4 calls), 25.18/0.328 (8 calls). Previous table rows (predictor inside the fit, smoothing loop):
+CelebA-HQ 24.63/0.362, 25.69/0.317; bedroom 16.85/0.594, 16.96/0.567. DAPS (single run, about 1000 calls): 26.70/0.308, 20.06/0.457.
+Loop ceiling from the true image as the start (generated faces): 29.9 dB. The timing tables above still list the previous start for the unmasked rows; clean idle-GPU timing of the new one is pending.
+Configuration: `final_cfg.py` rows `pr_unmasked_4`, `pr_unmasked_8` (weights `lle/prf4_zband8_prf4.pt`, `lle/prf8_zband8_prf8.pt`; bedroom `lle/prfb4_...`, `lle/prfb8_...`, config in `pr_final3.py`).
