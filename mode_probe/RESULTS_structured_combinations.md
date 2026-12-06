@@ -1085,3 +1085,14 @@ KNN time per image (look-up + passes for the first three variants): 0.20 s
 | the same, 8 calls | 26.62/0.303 | 26.55/0.299 | 26.63/0.299 | 2.24 s (shared GPU) |
 | + phase search in the data step (10 passes), 4 calls | 25.96/0.334 | 25.74/0.330 | 25.54/0.335 | 1.34 s (shared GPU) |
 | + phase search in the data step, 8 calls | 27.08/0.293 | 27.10/0.285 | 26.63/0.299 | 1.39 s (shared GPU) |
+
+# Unmasked phase retrieval: diverse chains and their combination (2026-12-06, `pr_diverse.sh`), 48 tuning faces, predictor v4k8, 4 calls per chain, phase search, no combination
+
+DV low noise (current schedule), different noise (n=48): one chain 25.71 (first 25.69) | spread 0.05 dB | 2 chains: average 25.85 | best magnitude fit 25.70 | best by truth 25.73 | 4 chains: average 25.95 | best magnitude fit 25.73 | best by truth 25.77
+DV higher noise, different noise (n=48): one chain 25.63 (first 25.60) | spread 0.07 dB | 2 chains: average 25.78 | best magnitude fit 25.62 | best by truth 25.66 | 4 chains: average 25.87 | best magnitude fit 25.66 | best by truth 25.71
+DV much higher noise, different noise (n=48): one chain 25.06 (first 25.04) | spread 0.08 dB | 2 chains: average 25.21 | best magnitude fit 25.06 | best by truth 25.10 | 4 chains: average 25.30 | best magnitude fit 25.09 | best by truth 25.15
+DV higher noise, stronger tie to the model output (n=48): one chain 24.90 (first 24.88) | spread 0.06 dB | 2 chains: average 25.03 | best magnitude fit 24.89 | best by truth 24.93 | 4 chains: average 25.11 | best magnitude fit 24.93 | best by truth 24.97
+DV different predictor candidates (best, 2nd, 3rd, 4th) (n=48): one chain 25.62 (first 25.69) | spread 0.22 dB | 2 chains: average 25.76 | best magnitude fit 25.74 | best by truth 25.80 | 4 chains: average 25.80 | best magnitude fit 25.74 | best by truth 25.88
+DV current schedule, tie to the model output x2: 25.33 dB (n=48)
+DV current schedule, tie x4: 24.91 dB (n=48)
+DV much higher noise, tie x4: 22.79 dB (n=48)

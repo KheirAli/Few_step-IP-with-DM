@@ -495,7 +495,7 @@ def prd_setup(y):
         with torch.no_grad(): H = net((feat2(amp, _FU) - Cn["fm"]) / Cn["fs"])[0]
         H = torch.nn.functional.interpolate(H, size=256, mode="bicubic", align_corners=False).clamp(0, 1)
         ii = torch.arange(384, device=y.device).float() - 192; rad = (ii[:, None] ** 2 + ii[None, :] ** 2).sqrt(); M = (rad < float(os.environ.get("PRD_NETR", "32"))).expand(1, 3, 384, 384)
-        GH = _FU.fft2_m(torch.nn.functional.pad(H, (64, 64, 64, 64))); k = int((((GH.abs() - amp) ** 2) * M).flatten(1).mean(1).argmin())
+        GH = _FU.fft2_m(torch.nn.functional.pad(H, (64, 64, 64, 64))); k = int(torch.argsort((((GH.abs() - amp) ** 2) * M).flatten(1).mean(1))[int(os.environ.get("PRD_HEADRANK", "0"))])   # PRD_HEADRANK=j: the j-th best candidate (diverse starts)
         ph = torch.exp(1j * GH[k:k + 1].angle()); _NT["c"] = amp * ph; _NT["M"] = M.float(); refine.net_face = H[k:k + 1] * 2 - 1
         return (_FU.ifft2_m(amp * ph).real * S)[..., 64:320, 64:320].clamp(0, 1) * 2 - 1
     refine.netdirect_init = netdirect_init
