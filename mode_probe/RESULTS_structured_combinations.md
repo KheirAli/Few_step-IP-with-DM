@@ -1125,3 +1125,32 @@ PSNR from the usual start -> from the true image as the start (schedules NOT ret
 SR 27.96 -> 27.97 | deblur 29.36 -> 29.83 | inpainting 30.04 -> 31.62 | JPEG 25.74 -> 25.34 | NL deblur 26.16 -> 27.79 | HDR 24.55 -> 23.23 | quant 30.30 -> 30.69 |
 one-bit 27.35 -> 25.41 | tone 29.52 -> 29.69 | blur+quant 26.27 -> 27.17 | blur+clip 26.30 -> 25.14 | CT60 30.71 -> 30.46 | CT30 29.69 -> 29.45 | nlCT60 27.76 -> 26.96 |
 nlCT30 27.44 -> 27.19 | MRI4 30.41 -> 30.40 | MRI8 27.76 -> 28.50 | masked PR 28.38 -> 31.17 | coded diffraction 32.26 -> 32.57.   (Unmasked PR: about 26 -> 29.9.)
+
+# ABLATION: a trained start model for every task (2026-12-06, `start_ablation.py`, `start_train.py`, `start_net.py`; STARTX=net)
+
+One small residual U-Net per task (about 15M parameters), input = image after our first closed-form data step, trained on 8000 model samples (bank part 0), L1 loss, 8 epochs.
+'Network alone' = its output on the 107 test faces.  'Trained start + ours' = network output replaces the first data-step image, data step repeated, 4 model calls, band-combination weights refitted, schedule scale chosen on tuning faces; one noise draw.
+
+| Task | Tuning faces, no combination: ours | + trained start (schedule x1 / x0.5 / x0.25) | TEST: network alone | TEST: trained start + ours (full protocol) | schedule used |
+|---|---|---|---|---|---|
+| sr_bicubic | 27.96 | 23.61 / 24.50 / 23.59 | 28.64/0.294 (input 21.42) | 28.23/0.318 | x0.5 |
+| deblur_gauss | 29.36 | 29.38 / 29.41 / 23.45 | 30.26/0.252 (input 18.92) | 30.14/0.229 | x0.5 |
+| inpainting | 30.04 | 30.75 / 30.53 / 29.34 | 31.22/0.197 (input 25.93) | 31.24/0.190 | x1 |
+| jpeg | 25.74 | 25.06 / 26.05 / 26.73 | 27.87/0.336 (input 23.65) | 27.93/0.318 | x0.25 |
+| deblur_nl | 26.16 | 26.93 / 27.19 / 26.56 | 28.18/0.287 (input 21.87) | 27.93/0.291 | x0.5 |
+| hdr | 24.55 | 22.93 / 24.49 / 26.02 | 29.26/0.224 (input 20.16) | 28.96/0.221 | x0.25 |
+| quant | 30.30 | 30.48 / 30.62 / 28.89 | 32.67/0.180 (input 24.29) | 32.20/0.162 | x0.5 |
+| onebit | 27.35 | 24.71 / 27.77 / 21.11 | 28.99/0.272 (input 13.70) | 29.93/0.220 | x0.5 |
+| gamma | 29.52 | 29.68 / 28.22 / 25.31 | 35.02/0.130 (input 22.76) | 33.73/0.138 | x1 |
+| blurq | 26.27 | 26.80 / 27.74 / 27.36 | 28.19/0.319 (input 21.94) | 28.36/0.315 | x0.5 |
+| blurclip | 26.30 | 24.74 / 25.71 / 26.81 | 27.15/0.353 (input 19.33) | 27.35/0.335 | x0.25 |
+| ct60 | 30.71 | 30.60 / 29.87 / 28.83 | 32.54/0.198 (input 26.10) | 32.79/0.173 | x1 |
+| ct30 | 29.69 | 29.53 / 29.63 / 29.00 | 29.88/0.250 (input 25.33) | 30.79/0.204 | x0.5 |
+| ctnl60 | 27.76 | 27.03 / 24.48 / 21.04 | 29.24/0.269 (input 20.66) | 29.10/0.256 | x1 |
+| ctnl30 | 27.44 | 27.02 / 26.31 / 23.55 | 27.59/0.309 (input 21.16) | 27.91/0.293 | x1 |
+| mri4 | 30.41 | 30.39 / 29.96 / 29.03 | 32.50/0.191 (input 26.45) | 32.21/0.185 | x1 |
+| mri8 | 27.76 | 28.24 / 28.29 / 28.15 | 29.20/0.257 (input 25.12) | 29.38/0.269 | x0.5 |
+| prmask | 28.38 | 29.27 / 28.77 / 27.98 | 28.13/0.303 (input 23.86) | 28.80/0.258 | x1 |
+| cdp2 | 32.26 | 32.46 / 32.33 / 30.54 | 35.34/0.132 (input 24.43) | 35.06/0.132 | x1 |
+
+Ours without any trained model (final tables, test): SR 28.28/0.297 | deblur 29.69/0.273 | inpainting 29.98/0.205 | JPEG 27.38/0.324 | NL deblur 26.25/0.337 | HDR 26.42/0.268 | quant 31.33/0.177 | one-bit 29.56/0.227 | tone 33.22/0.147 | blur+quant 26.90/0.349 | blur+clip 24.67/0.387 | CT60 32.25/0.171 | CT30 30.03/0.223 | nlCT60 28.73/0.254 | nlCT30 27.47/0.292 | MRI4 31.42/0.189 | MRI8 27.89/0.293 | masked PR 28.19/0.276 | cdp 34.45/0.126.

@@ -1687,6 +1687,18 @@ def run_steps(P, model, st, sched, idx, nfe, pas=0):
             zt = gauss_newton(P, zt, xt_m - ut_m, rho[i], sig_t[i])
         if z1 is None:
             z1 = zt.clone()
+        _sx = os.environ.get("STARTX", "")
+        if _sx in ("dump", "net", "netonly") and pas == 0 and n_it == 0 and not skip:
+            # ABLATION OF A TRAINED START (all tasks alike): after the first data step, "dump" stores (image after the first data step, true image) as training data
+            # and stops; "net" replaces that image by the output of the task's trained network and repeats the data step around it; "netonly" returns the network output.
+            if _sx == "dump":
+                os.makedirs(os.environ["DUMPDIR"], exist_ok=True)
+                torch.save({"z": (zt[0].float().clamp(-1.5, 1.5) * 85 + 127.5).round().byte().cpu(), "gt": ((state["gt"][0].float().clamp(-1, 1) + 1) * 127.5).round().byte().cpu()}, f"{os.environ['DUMPDIR']}/{os.environ.get('SHARD', '0').split(':')[0]}_{state['img']:06d}.pt")
+                break
+            sys.path.insert(0, os.path.abspath("../mode_probe")); import start_net as _SN; _zr = _SN.apply(zt, os.environ["NETFILE"])
+            if _sx == "netonly":
+                xt = _zr; break
+            zt = gauss_newton(P, _zr, _zr, rho[i], sig_t[i]); z1 = zt.clone()
         if EXPLORE and n_it > 0 and float(sig_t[i]) >= 0.05:
             xt, calls = explore_step(model, zt, ut_m, xt, sig_t[i], sig_cm[i], deg == "phase_retrieval")
             nfe[0] += calls
