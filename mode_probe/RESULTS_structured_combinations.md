@@ -1154,3 +1154,12 @@ One small residual U-Net per task (about 15M parameters), input = image after ou
 | cdp2 | 32.26 | 32.46 / 32.33 / 30.54 | 35.34/0.132 (input 24.43) | 35.06/0.132 | x1 |
 
 Ours without any trained model (final tables, test): SR 28.28/0.297 | deblur 29.69/0.273 | inpainting 29.98/0.205 | JPEG 27.38/0.324 | NL deblur 26.25/0.337 | HDR 26.42/0.268 | quant 31.33/0.177 | one-bit 29.56/0.227 | tone 33.22/0.147 | blur+quant 26.90/0.349 | blur+clip 24.67/0.387 | CT60 32.25/0.171 | CT30 30.03/0.223 | nlCT60 28.73/0.254 | nlCT30 27.47/0.292 | MRI4 31.42/0.189 | MRI8 27.89/0.293 | masked PR 28.19/0.276 | cdp 34.45/0.126.
+
+# Faces unmasked phase retrieval with the predictor trained on twice the data (phase_net_v5k8.pt, 504k faces, tuning faces excluded, held-out 23.54 dB), full protocol (2026-12-06, `pr_er5.py`)
+
+| Version | Generated images (48) | Test (107, one noise draw) | Previous test result (one draw) | Test time per image |
+|---|---|---|---|---|
+| predictor on twice the data + 200 plain passes, 4 calls | 26.39/0.319 | 26.13/0.319 | 25.54/0.335 | 1.43 s (shared GPU) |
+| the same, 8 calls | 27.26/0.287 | 27.14/0.287 | 26.63/0.299 | 1.44 s (shared GPU) |
+| + phase search in the data step (10 passes), 4 calls | 26.59/0.314 | 26.36/0.315 | 25.54/0.335 | 1.26 s (shared GPU) |
+| + phase search in the data step, 8 calls | 27.73/0.277 | 27.66/0.274 | 26.63/0.299 | 1.47 s (shared GPU) |
