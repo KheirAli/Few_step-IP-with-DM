@@ -2,7 +2,7 @@
 import torch, torch.nn as nn, torch.nn.functional as F
 class RB(nn.Module):
     def __init__(s, ci, co):
-        super().__init__(); s.a = nn.Conv2d(ci, co, 3, padding=1); s.b = nn.Conv2d(co, co, 3, padding=1); s.n1 = nn.GroupNorm(8, co); s.n2 = nn.GroupNorm(8, co); s.sk = nn.Conv2d(ci, co, 1) if ci != co else nn.Identity()
+        super().__init__(); s.a = nn.Conv2d(ci, co, 3, padding=1); s.b = nn.Conv2d(co, co, 3, padding=1); s.n1 = nn.GroupNorm(min(8, co), co); s.n2 = nn.GroupNorm(min(8, co), co); s.sk = nn.Conv2d(ci, co, 1) if ci != co else nn.Identity()
     def forward(s, x): h = F.silu(s.n1(s.a(x))); h = s.n2(s.b(h)); return F.silu(h + s.sk(x))
 class UNet(nn.Module):
     def __init__(s, ch=(48, 96, 192, 384)):
