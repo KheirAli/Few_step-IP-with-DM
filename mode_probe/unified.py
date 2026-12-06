@@ -1914,6 +1914,8 @@ def unified_combo(P, model, z0, x0, sched):
 
 
 def unified(P, model, z0, x0, sched):
+    if os.environ.get("STARTX", "") == "truth" and state.get("gt") is not None:      # DIAGNOSTIC ONLY: how much would a perfect start image be worth for this task?
+        z0 = state["gt"].to(z0.device).to(z0.dtype).clone(); x0 = z0.clone()
     if COMBO:
         return unified_combo(P, model, z0, x0, sched)
     if HALF:

@@ -1119,3 +1119,9 @@ P64 fa   fitted start 18.16 dB (64px: 19.42; below 18 dB: 23) [0-4: 0.985 | 4-8:
 P64 flR   fitted start 13.86 dB (64px: 14.08; below 18 dB: 46) [0-4: 0.962 | 4-8: 0.741 | 8-16: 0.581 | 16-32: 0.550 | 32-192: 0.517] | + plain passes 15.29 dB [0-4: 0.975 | 4-8: 0.807 | 8-16: 0.686 | 16-32: 0.634 | 32-192: 0.494] | 21.6 s per image
 P64 fs2   fitted start 16.95 dB (64px: 17.76; below 18 dB: 30) [0-4: 0.983 | 4-8: 0.858 | 8-16: 0.780 | 16-32: 0.709 | 32-192: 0.597] | + plain passes 16.82 dB [0-4: 0.985 | 4-8: 0.869 | 8-16: 0.800 | 16-32: 0.732 | 32-192: 0.519] | 190.4 s per image
 P64 fl2   fitted start 14.59 dB (64px: 14.91; below 18 dB: 43) [0-4: 0.967 | 4-8: 0.782 | 8-16: 0.644 | 16-32: 0.575 | 32-192: 0.525] | + plain passes 15.92 dB [0-4: 0.978 | 4-8: 0.833 | 8-16: 0.728 | 16-32: 0.666 | 32-192: 0.507] | 15.3 s per image
+
+# Would a better start image help the other tasks? (2026-12-06, `start_ceiling.py`, STARTX=truth diagnostic), 48 tuning faces, final configuration without band combination, 4 calls
+PSNR from the usual start -> from the true image as the start (schedules NOT retuned for the new start):
+SR 27.96 -> 27.97 | deblur 29.36 -> 29.83 | inpainting 30.04 -> 31.62 | JPEG 25.74 -> 25.34 | NL deblur 26.16 -> 27.79 | HDR 24.55 -> 23.23 | quant 30.30 -> 30.69 |
+one-bit 27.35 -> 25.41 | tone 29.52 -> 29.69 | blur+quant 26.27 -> 27.17 | blur+clip 26.30 -> 25.14 | CT60 30.71 -> 30.46 | CT30 29.69 -> 29.45 | nlCT60 27.76 -> 26.96 |
+nlCT30 27.44 -> 27.19 | MRI4 30.41 -> 30.40 | MRI8 27.76 -> 28.50 | masked PR 28.38 -> 31.17 | coded diffraction 32.26 -> 32.57.   (Unmasked PR: about 26 -> 29.9.)
