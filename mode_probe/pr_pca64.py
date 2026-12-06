@@ -36,13 +36,23 @@ for idx in range(128, 176):
     x = ld(fs[idx])[None]; amp = (FU.fft2_m(pad(x, 64)).abs() + 0.05 * torch.randn(1, 3, 384, 384, device=dev, generator=gen)).clamp(min=0); a64 = amp[..., 144:240, 144:240] * 0.25; t0 = time.time()
     cr0 = ((torch.log1p(amp)[..., 160:224, 160:224].flatten(1) - m_) / s_ @ W)[0]; x0 = (mu0 + (cr0 @ U0[:cr0.numel()]).view(1, 3, 256, 256)).clamp(0, 1)          # closed-form regression image (fixes the flip)
     c0 = (down(x0).flatten(1) - mu) @ U.T; C = c0.repeat(R, 1); C[1:] += torch.randn(R - 1, C.shape[1], device=dev, generator=gen) * var.sqrt() * float(os.environ.get("JIT", "0.5")) * (torch.arange(C.shape[1], device=dev) < 256)
+    FC = [float(v) for v in os.environ.get("FC", "").split(",") if v]; LOSS = os.environ.get("LOSS", "amp"); i96 = torch.arange(96, device=dev).float() - 48; r96 = (i96[:, None] ** 2 + i96[None, :] ** 2).sqrt()
+    def lossf(im, msk):
+        Gm = FU.fft2_m(pad(im, 16)).abs()
+        d = (torch.log(Gm + 0.02) - torch.log(a64 + 0.02)) ** 2 if LOSS == "log" else ((Gm + 1e-6).sqrt() - (a64 + 1e-6).sqrt()) ** 2 if LOSS == "sqrt" else (Gm - a64) ** 2
+        return (d * msk).sum(dim=(1, 2, 3)) / msk.sum() / 3
+    # FREQUENCY CONTINUATION (FC = growing radii, in cycles): at each stage only the magnitudes inside the radius are fitted, with a number of components that grows
+    # with the number of fitted coefficients; each stage starts from the previous solution.  Low frequencies first makes each stage a small step from a good point.
+    stages = [(r_, min(KS[-1], max(16, int(float(os.environ.get("KPER", "1.5")) * r_ * r_)))) for r_ in FC] if FC else [(1e9, k) for k in KS]
     with torch.enable_grad():
-        for k in KS:
-            ck = C[:, :k].detach().clone().requires_grad_(True); opt = torch.optim.LBFGS([ck], max_iter=BIT, history_size=30, line_search_fn="strong_wolfe")
+        for r_, k in stages:
+            msk = (r96 < r_).float(); ck = C[:, :k].detach().clone().requires_grad_(True); opt = torch.optim.LBFGS([ck], max_iter=BIT, history_size=30, line_search_fn="strong_wolfe")
             def closure():
-                opt.zero_grad(); im = (mu + ck @ U[:k]).view(-1, 3, 64, 64); loss = ((FU.fft2_m(pad(im, 16)).abs() - a64) ** 2).mean(dim=(1, 2, 3)).sum() + float(os.environ.get("LAM", "1e-4")) * (ck ** 2 / var[:k]).mean(1).sum(); loss.backward(); return loss
+                opt.zero_grad(); im = (mu + ck @ U[:k]).view(-1, 3, 64, 64); loss = lossf(im, msk).sum() + float(os.environ.get("LAM", "1e-4")) * (ck ** 2 / var[:k]).mean(1).sum(); loss.backward(); return loss
             opt.step(closure); C = torch.cat([ck.detach(), torch.zeros_like(C[:, k:])], 1)
-    ims = (mu + C[:, :KS[-1]] @ U[:KS[-1]]).view(-1, 3, 64, 64); ls = ((FU.fft2_m(pad(ims, 16)).abs() - a64) ** 2).mean(dim=(1, 2, 3)); b = int(ls.argmin()); z = ims[b:b + 1]
+            if os.environ.get("PRUNE", "0") == "1" and C.shape[0] > 4:                    # keep the better half of the restarts at each stage
+                with torch.no_grad(): keep = torch.argsort(lossf((mu + C[:, :k] @ U[:k]).view(-1, 3, 64, 64), msk))[:max(4, C.shape[0] // 2)]; C = C[keep]
+    ims = (mu + C[:, :KS[-1]] @ U[:KS[-1]]).view(-1, 3, 64, 64); ls = lossf(ims, torch.ones_like(r96)); b = int(ls.argmin()); z = ims[b:b + 1]
     w = up(z).clamp(0, 1); we = passes(w, amp, int(os.environ.get("NER", "200"))); A["t"].append(time.time() - t0)
     xo = up((mu + ((down(x).flatten(1) - mu) @ U[:KS[-1]].T) @ U[:KS[-1]]).view(1, 3, 64, 64)).clamp(0, 1)
     A["orc"].append(ps(xo, x)); A["orc_c"].append(coh(xo, x)); A["fit"].append(ps(w, x)); A["fit_c"].append(coh(w, x)); A["er"].append(ps(we, x)); A["er_c"].append(coh(we, x)); A["fit64"].append(ps(z, down(x))); out[idx] = (w[0].cpu(), we[0].cpu())

@@ -1096,3 +1096,26 @@ DV different predictor candidates (best, 2nd, 3rd, 4th) (n=48): one chain 25.62 
 DV current schedule, tie to the model output x2: 25.33 dB (n=48)
 DV current schedule, tie x4: 24.91 dB (n=48)
 DV much higher noise, tie x4: 22.79 dB (n=48)
+
+# Bedroom unmasked phase retrieval with the phase search in the update (2026-12-06, `pr_er_bed5.py`, predictor v3k8_bed)
+
+| Version | Generated bedroom images (48) | Test (58, one noise draw) | Previous test result |
+|---|---|---|---|
+| predictor + 200 plain passes, 4 calls | 21.33/0.489 | 19.68/0.538 | 16.79 (predictor only, 3 draws) |
+| predictor + 200 plain passes, 8 calls | 22.04/0.428 | 20.15/0.477 | 16.83 |
+
+# Ceiling of the loop for unmasked phase retrieval (2026-12-06), 48 tuning faces, phase search, no combination: start -> result at 4 / 8 calls
+True image as the start: 29.91 / 29.72.  True image projected on the 512 eigen-images (start 24.17 dB): 27.48 / 28.09.  Predictor v4k8 + plain passes (start 21.0): 25.69 / 25.91.
+
+# 64x64 eigen-image fit with frequency continuation / balanced losses (2026-12-06; fa amp loss, fl log, fs sqrt, *2 finer radii, *R 128 restarts pruned, ks/kl no continuation, fsk more components)
+
+P64 fsk   fitted start 16.96 dB (64px: 17.73; below 18 dB: 30) [0-4: 0.987 | 4-8: 0.879 | 8-16: 0.742 | 16-32: 0.668 | 32-192: 0.588] | + plain passes 16.85 dB [0-4: 0.989 | 4-8: 0.890 | 8-16: 0.764 | 16-32: 0.696 | 32-192: 0.520] | 115.3 s per image
+P64 ks   fitted start 16.51 dB (64px: 17.16; below 18 dB: 36) [0-4: 0.984 | 4-8: 0.860 | 8-16: 0.733 | 16-32: 0.697 | 32-192: 0.598] | + plain passes 16.86 dB [0-4: 0.988 | 4-8: 0.882 | 8-16: 0.759 | 16-32: 0.722 | 32-192: 0.521] | 12.2 s per image
+P64 fl   fitted start 13.81 dB (64px: 14.00; below 18 dB: 47) [0-4: 0.961 | 4-8: 0.746 | 8-16: 0.615 | 16-32: 0.530 | 32-192: 0.531] | + plain passes 15.36 dB [0-4: 0.976 | 4-8: 0.819 | 8-16: 0.724 | 16-32: 0.639 | 32-192: 0.506] | 15.7 s per image
+P64 fsR   fitted start 16.86 dB (64px: 17.70; below 18 dB: 30) [0-4: 0.979 | 4-8: 0.860 | 8-16: 0.762 | 16-32: 0.665 | 32-192: 0.576] | + plain passes 16.81 dB [0-4: 0.981 | 4-8: 0.869 | 8-16: 0.789 | 16-32: 0.692 | 32-192: 0.511] | 6.0 s per image
+P64 fs   fitted start 17.30 dB (64px: 18.18; below 18 dB: 28) [0-4: 0.985 | 4-8: 0.874 | 8-16: 0.785 | 16-32: 0.702 | 32-192: 0.592] | + plain passes 17.17 dB [0-4: 0.987 | 4-8: 0.881 | 8-16: 0.803 | 16-32: 0.731 | 32-192: 0.520] | 19.9 s per image
+P64 kl   fitted start 10.68 dB (64px: 10.16; below 18 dB: 48) [0-4: 0.894 | 4-8: 0.539 | 8-16: 0.520 | 16-32: 0.557 | 32-192: 0.529] | + plain passes 13.73 dB [0-4: 0.953 | 4-8: 0.716 | 8-16: 0.660 | 16-32: 0.661 | 32-192: 0.516] | 13.0 s per image
+P64 fa   fitted start 18.16 dB (64px: 19.42; below 18 dB: 23) [0-4: 0.985 | 4-8: 0.891 | 8-16: 0.809 | 16-32: 0.755 | 32-192: 0.624] | + plain passes 17.56 dB [0-4: 0.986 | 4-8: 0.892 | 8-16: 0.817 | 16-32: 0.762 | 32-192: 0.534] | 4.9 s per image
+P64 flR   fitted start 13.86 dB (64px: 14.08; below 18 dB: 46) [0-4: 0.962 | 4-8: 0.741 | 8-16: 0.581 | 16-32: 0.550 | 32-192: 0.517] | + plain passes 15.29 dB [0-4: 0.975 | 4-8: 0.807 | 8-16: 0.686 | 16-32: 0.634 | 32-192: 0.494] | 21.6 s per image
+P64 fs2   fitted start 16.95 dB (64px: 17.76; below 18 dB: 30) [0-4: 0.983 | 4-8: 0.858 | 8-16: 0.780 | 16-32: 0.709 | 32-192: 0.597] | + plain passes 16.82 dB [0-4: 0.985 | 4-8: 0.869 | 8-16: 0.800 | 16-32: 0.732 | 32-192: 0.519] | 190.4 s per image
+P64 fl2   fitted start 14.59 dB (64px: 14.91; below 18 dB: 43) [0-4: 0.967 | 4-8: 0.782 | 8-16: 0.644 | 16-32: 0.575 | 32-192: 0.525] | + plain passes 15.92 dB [0-4: 0.978 | 4-8: 0.833 | 8-16: 0.728 | 16-32: 0.666 | 32-192: 0.507] | 15.3 s per image
