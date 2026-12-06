@@ -1076,3 +1076,12 @@ KNN bank 256000 block 32: mean of 64 + 200 plain passes: start 17.46 dB (below 1
 KNN bank 256000 block 32: best of 16 after passes + 200 plain passes: start 17.33 dB (below 18: 21) | phase agreement 0-4: 0.986 | 4-8: 0.920 | 8-16: 0.819 | 16-32: 0.715 | 32-192: 0.594
 KNN bank 256000 block 32: best of 64 after passes + 200 plain passes: start 17.91 dB (below 18: 16) | phase agreement 0-4: 0.995 | 4-8: 0.932 | 8-16: 0.836 | 16-32: 0.721 | 32-192: 0.598
 KNN time per image (look-up + passes for the first three variants): 0.20 s
+
+# Faces unmasked phase retrieval with the predictor retrained WITHOUT the tuning faces (phase_net_v4k8.pt, held-out 22.87 dB), full protocol (2026-12-05, `pr_er4.py`)
+
+| Version | Generated images (48) | Test (107, one noise draw) | Previous test result (one draw) | Test time per image |
+|---|---|---|---|---|
+| retrained predictor (tuning faces excluded) + 200 plain passes, 4 calls | 25.78/0.339 | 25.52/0.335 | 25.54/0.335 | 1.24 s (shared GPU) |
+| the same, 8 calls | 26.62/0.303 | 26.55/0.299 | 26.63/0.299 | 2.24 s (shared GPU) |
+| + phase search in the data step (10 passes), 4 calls | 25.96/0.334 | 25.74/0.330 | 25.54/0.335 | 1.34 s (shared GPU) |
+| + phase search in the data step, 8 calls | 27.08/0.293 | 27.10/0.285 | 26.63/0.299 | 1.39 s (shared GPU) |
