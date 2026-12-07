@@ -1314,3 +1314,9 @@ step 3: spread of the weights across tasks (std / mean absolute value): 1.27
 30 views: projection 1.1 ms | per-ray exact solve (2 x 50 bisections, float64) 8.2 ms | linear solve (dense decomposition, 3 products) 10.4 ms = about 20 ms per pass.
 60 views: 2.1 | 8.2 | 20.7 = about 31 ms per pass.  With V'v reused across passes and CTNL_BIS=12 (+4 Newton steps): per-ray 3.8-4.2 ms, linear 8.5 / 17.9 ms;
 loop time 10 passes 0.76 -> 0.67 s (30 views), 1.22 -> 1.11 s (60 views); 1 pass unchanged (0.29, 0.33-0.35 s).  CTNL_BIS default left at 50 (table results unchanged).
+
+# Existing predictors of the two blur tasks used with ONE pass per data step, no retraining (2026-12-07, `pred_onepass.py`), 107 CelebA-HQ test faces
+| Task | Ours, one pass, no predictor | Existing predictor alone (one-pass input) | Existing predictor as the start + ours, ONE pass | Same with 8 passes |
+|---|---|---|---|---|
+| blurq | 26.20/0.368 | 27.31/0.329 | 27.98/0.324 | 28.36/0.315 |
+| blurclip | 23.22/0.428 | 23.82/0.387 | 25.81/0.358 | 27.35/0.335 |
