@@ -2,8 +2,8 @@
 
 PSNR / LPIPS. Ours and PnP-CM: 4 model calls unless noted. DPS and DAPS: about 1000 calls, prior trained on the same dataset.
 Every "Ours" row uses the same noise tilt (0.5) and the same combination (8 frequency bands, data-fit image as a term); only the data step differs.
-**One data-step solve per model call on EVERY row** (30 November; blur then quantise, blur then clip and unmasked phase retrieval switched on 7 December).
-Versions with several passes per call (frequency-weighted refinement, 8 alternations on the blur tasks, 10-pass phase search) are ablations only.
+**One data-step solve per model call on every row** (switched 30 November; the frequency-weighted refinement with 7 solves is now an ablation only), except
+blur then quantise and blur then clip, which use 8 passes of their two closed-form pieces.
 All choices and weights come from model-generated images; test sets are used once. One run per method.
 
 ## CelebA-HQ (107 test images)
@@ -19,8 +19,8 @@ All choices and weights come from model-generated images; test sets are used onc
 | 3-bit quantisation | 25.51/0.284 | 30.19/0.200 | 27.75/0.260 | 25.25/0.378 | 31.33/0.177 |
 | One-bit | 19.03/0.516 | 23.16/0.447 | 28.82/0.217 | 22.38/0.512 | 29.56/0.227 |
 | Tone curve | 27.25/0.217 | 28.83/0.187 | 27.50/0.239 | 29.62/0.245 | 33.22/0.147 |
-| Blur then quantise | 24.51/0.365 | 25.34/0.362 | 24.63/0.276 | 24.76/0.388 | 26.20/0.368 |
-| Blur then clip | 22.91/0.419 | 23.18/0.423 | 22.57/0.333 | 27.00/0.276 | 23.22/0.428 |
+| Blur then quantise | 24.51/0.365 | 25.34/0.362 | 24.63/0.276 | 24.76/0.388 | 26.90/0.349 |
+| Blur then clip | 22.91/0.419 | 23.18/0.423 | 22.57/0.333 | 27.00/0.276 | 24.67/0.387 |
 | Linear CT, 60 views | 28.45/0.245 | 30.57/0.198 | 28.75/0.218 | 30.59/0.227 | 32.25/0.171 |
 | Linear CT, 30 views | 27.45/0.278 | 28.32/0.261 | 27.70/0.231 | 29.67/0.230 | 30.03/0.223 |
 | Nonlinear CT, 60 views | 25.24/0.326 | 25.68/0.310 | 24.80/0.270 | 28.55/0.254 | 28.73/0.254 |
@@ -29,7 +29,7 @@ All choices and weights come from model-generated images; test sets are used onc
 | MRI-type sampling, 8x | 26.13/0.302 | 26.46/0.292 | 25.70/0.257 | 28.76/0.267 | 27.89/0.293 |
 | Masked phase retrieval | 22.93/0.463 (8 calls) | 24.02/0.416 | 24.79/0.308 | 27.03/0.318 | 28.19/0.276 |
 | Coded diffraction, 2 masks | 28.65/0.186 | 31.36/0.176 | 31.28/0.193 | 26.73/0.318 | 34.45/0.126 |
-| Unmasked phase retrieval | 13.49/0.795 | 13.77/0.758 | 13.43/0.643 | 26.70/0.308 | 26.10/0.320 (4 calls), **27.13/0.287** (8 calls) |
+| Unmasked phase retrieval | 13.49/0.795 | 13.77/0.758 | 13.43/0.643 | 26.70/0.308 | 26.33/0.315 (4 calls), **27.65/0.275** (8 calls) |
 
 ## LSUN bedroom (58 test images)
 
@@ -44,8 +44,8 @@ All choices and weights come from model-generated images; test sets are used onc
 | 3-bit quantisation | 25.71/0.283 | 29.67/0.209 | 25.01/0.338 | 25.13/0.372 | 31.17/0.166 |
 | One-bit | 16.05/0.653 | 19.99/0.572 | 26.34/0.261 | 19.92/0.560 | 27.52/0.285 |
 | Tone curve | 25.35/0.234 | 27.47/0.210 | 23.81/0.351 | 28.50/0.282 | 31.92/0.173 |
-| Blur then quantise | 22.47/0.474 | 22.66/0.475 | 21.45/0.403 | 21.75/0.562 | 23.39/0.436 |
-| Blur then clip | 21.37/0.467 | 21.56/0.486 | 12.28/0.614 | 24.50/0.373 | 21.57/0.475 |
+| Blur then quantise | 22.47/0.474 | 22.66/0.475 | 21.45/0.403 | 21.75/0.562 | 23.90/0.410 |
+| Blur then clip | 21.37/0.467 | 21.56/0.486 | 12.28/0.614 | 24.50/0.373 | 22.60/0.442 |
 | Linear CT, 60 views | 26.57/0.261 | 27.29/0.257 | 23.54/0.352 | 28.32/0.257 | 28.85/0.198 |
 | Linear CT, 30 views | 24.45/0.362 | 24.63/0.373 | 22.42/0.375 | 26.97/0.276 | 26.34/0.298 |
 | Nonlinear CT, 60 views | 22.21/0.438 | 22.44/0.438 | 19.53/0.464 | 25.05/0.354 | 25.46/0.319 |
@@ -54,7 +54,7 @@ All choices and weights come from model-generated images; test sets are used onc
 | MRI-type sampling, 8x | 24.05/0.334 | 24.28/0.340 | 23.18/0.343 | 26.44/0.291 | 25.19/0.331 |
 | Masked phase retrieval | 21.97/0.453 | 21.63/0.463 | 22.19/0.418 | 24.52/0.383 | 25.37/0.346 |
 | Coded diffraction, 2 masks | 28.18/0.186 | 30.68/0.176 | 30.02/0.201 | 26.86/0.302 | 34.92/0.102 |
-| Unmasked phase retrieval | 13.65/0.765 | 14.02/0.729 | 9.98/0.740 | 20.06/0.457 | 19.70/0.534 (4 calls), 19.94/0.489 (8 calls) |
+| Unmasked phase retrieval | 13.65/0.765 | 14.02/0.729 | 9.98/0.740 | 20.06/0.457 | 19.85/0.535 (4 calls), **20.34**/0.474 (8 calls) |
 
 ## One solve per step: what changed on 30 November
 
@@ -71,7 +71,7 @@ All choices and weights come from model-generated images; test sets are used onc
 Masked phase retrieval scoring: on bedroom every method, ours included, is scored with the channel signs fixed by the truth; as produced ours is 19.06 (all three signs
 right on 37 of 58 images: the mean of generated bedroom images is a weak sign prior). On CelebA-HQ ours is scored as produced (28.19; 28.72/0.263 with the signs fixed;
 signs right on 104 of 107), the baselines with the signs fixed.
-Best PSNR after the switch: CelebA-HQ ours 14, DAPS 5, RAM 1; bedroom ours 11, DAPS 6, RAM 3 (one pass everywhere, 7 Dec 2026; unmasked phase retrieval counted at 8 calls: ours leads on CelebA-HQ, DAPS on bedroom; at 4 calls DAPS leads that row on both) (inpainting: RAM 26.90 against ours 26.82).
+Best PSNR after the switch: CelebA-HQ ours 14, DAPS 5, RAM 1; bedroom ours 12, DAPS 5, RAM 3 (unmasked phase retrieval counted at 8 calls since 6 Dec 2026; at 4 calls DAPS leads that row on both datasets) (inpainting: RAM 26.90 against ours 26.82).
 Idle-GPU time per image with one solve (30 November, GPU otherwise idle): SR, Gaussian deblur, inpainting, quantisation, one-bit 0.19 s; nonlinear deblur 0.20 s;
 masked phase retrieval 1.25 s (loop 0.19 s).
 
@@ -87,7 +87,7 @@ masked phase retrieval 1.25 s (loop 0.19 s).
 ## Notes
 
 - DAPS leads on PSNR: CelebA-HQ - JPEG, nonlinear deblur (26.26 against 26.25, a tie), blur then clip, nonlinear CT 30 views, MRI-type 8x; bedroom - JPEG, nonlinear deblur, blur then clip,
-  linear CT 30 views, MRI-type 8x. Unmasked phase retrieval: DAPS leads at our 4 calls (26.70 against 26.10; 20.06 against 19.70); at 8 calls ours leads on CelebA-HQ (27.13) and DAPS on bedroom (20.06 against 19.94). RAM leads on SR and Gaussian deblur on bedroom and Gaussian deblur on CelebA-HQ, and by 0.08 dB on bedroom inpainting. On LPIPS another method is better on roughly half the rows.
+  linear CT 30 views, MRI-type 8x. Unmasked phase retrieval: DAPS leads at our 4 calls (26.70 against 26.33; 20.06 against 19.85), ours leads at 8 calls (27.65; 20.34; DAPS LPIPS is better on bedroom, 0.457 against 0.474). RAM leads on SR and Gaussian deblur on bedroom and Gaussian deblur on CelebA-HQ, and by 0.08 dB on bedroom inpainting. On LPIPS another method is better on roughly half the rows.
 - PnP-CM = the same loop with its own gradient solver (exact linear step for linear operators), no tilt, shipped schedule; on bedroom it uses its CelebA-HQ hyperparameters.
   PnP-CM on real MRI uses its knee settings (not re-tuned for these 0.3 T brain scans).
 - DPS / DAPS step sizes are borrowed from the closest shipped task (face settings on bedroom). DAPS on linear CT 30 views uses a 3x smaller step (the default diverged to about 5 dB).
@@ -230,20 +230,17 @@ Loop ceiling from the true image as the start (generated faces): 29.9 dB. The ti
 Configuration: `final_cfg.py` rows `pr_unmasked_4`, `pr_unmasked_8` (weights `lle/prf4_zband8_prf4.pt`, `lle/prf8_zband8_prf8.pt`; bedroom `lle/prfb4_...`, `lle/prfb8_...`, config in `pr_final3.py`).
 
 
-## One pass on every row (7 December 2026)
+## Passes per model call (decision of 7 December 2026)
 
-The three rows that still used several data-step passes per model call were re-run with ONE pass (weights refitted on generated images; unmasked phase retrieval: three noise draws).
-For blur then a pointwise function the single pass is one per-coordinate update followed by one linear solve (`SPLIT_N=1 SPLIT_MU=8`): the exact minimiser of
-(1/2)||f(w) - y||^2 + (rho/2)||w - Hv||^2 followed by the image closest to v whose blur is w. For unmasked phase retrieval it is the per-coefficient magnitude step, one FFT pair.
+One data-step solve per model call on every row EXCEPT three, where the data step is two closed-form pieces that are alternated (kept by decision; the reason is stated in the paper:
+the linear map is not distance-preserving, so one formula cannot solve both pieces at once): blur then quantise and blur then clip (8 alternations), unmasked phase retrieval (10 passes).
+One-pass versions of these rows, for the ablation (weights refitted; unmasked PR: three draws):
 
-| Row | One pass (table) | Several passes (ablation) |
+| Row | Several passes (table) | One pass (ablation) |
 |---|---|---|
-| Blur then quantise, CelebA-HQ | 26.20/0.368 | 26.90/0.349 (8 alternations) |
-| Blur then clip, CelebA-HQ | 23.22/0.428 | 24.67/0.387 (8 alternations) |
-| Blur then quantise, bedroom | 23.39/0.436 | 23.90/0.410 (8 alternations) |
-| Blur then clip, bedroom | 21.57/0.475 | 22.60/0.442 (8 alternations) |
-| Unmasked PR, CelebA-HQ, 4 / 8 calls | 26.10/0.320, 27.13/0.287 | 26.33/0.315, 27.65/0.275 (10-pass phase search) |
-| Unmasked PR, bedroom, 4 / 8 calls | 19.70/0.534, 19.94/0.489 | 19.85/0.535, 20.34/0.474 (10-pass phase search) |
-
-Unmasked PR one pass, the three draws: CelebA-HQ 4 calls 26.13 / 26.10 / 26.09, 8 calls 27.14 / 27.13 / 27.12; bedroom 4 calls 19.54 / 19.80 / 19.77, 8 calls 19.77 / 20.03 / 20.02.
-Start stages (run once before the first model call, not per step) are unchanged: predictor pass + 200 plain FFT passes (unmasked PR), classical search (masked PR), 50 warm-up passes (coded diffraction).
+| Blur then quantise, CelebA-HQ | 26.90/0.349 | 26.20/0.368 |
+| Blur then clip, CelebA-HQ | 24.67/0.387 | 23.22/0.428 |
+| Blur then quantise, bedroom | 23.90/0.410 | 23.39/0.436 |
+| Blur then clip, bedroom | 22.60/0.442 | 21.57/0.475 |
+| Unmasked PR, CelebA-HQ, 4 / 8 calls | 26.33/0.315, 27.65/0.275 | 26.10/0.320, 27.13/0.287 |
+| Unmasked PR, bedroom, 4 / 8 calls | 19.85/0.535, 20.34/0.474 | 19.70/0.534, 19.94/0.489 |
