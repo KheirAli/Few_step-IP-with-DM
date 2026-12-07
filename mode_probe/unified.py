@@ -1688,6 +1688,14 @@ def run_steps(P, model, st, sched, idx, nfe, pas=0):
         if z1 is None:
             z1 = zt.clone()
         _sx = os.environ.get("STARTX", "")
+        if _sx in ("cmavg", "cmavgonly") and pas == 0 and n_it == 0 and not skip:
+            # TRAINING-FREE counterpart of the trained start: the consistency model's own posterior-mean estimate of the image given the first data-step image,
+            # E[x | z1 + noise] ~ average of CMAVG_K model outputs with independent noise at CMAVG_F x the first noise level.  "cmavgonly" returns it; "cmavg" uses it as the start.
+            _f = float(os.environ.get("CMAVG_F", "1")); _K = int(os.environ.get("CMAVG_K", "4")); _lv = told_level(sig_t[i] * _f, sig_cm[i] * _f, pas, i)
+            _zr = torch.stack([cm(model, zt + ut_m + inject(zt + ut_m, sig_t[i] * _f, pas, i, deg == "phase_retrieval"), _lv) for _ in range(_K)]).mean(0).to(zt.dtype); nfe[0] += _K
+            if _sx == "cmavgonly":
+                xt = _zr; break
+            zt = gauss_newton(P, _zr, _zr, rho[i], sig_t[i]); z1 = zt.clone()
         if _sx in ("dump", "net", "netonly") and pas == 0 and n_it == 0 and not skip:
             # ABLATION OF A TRAINED START (all tasks alike): after the first data step, "dump" stores (image after the first data step, true image) as training data
             # and stops; "net" replaces that image by the output of the task's trained network and repeats the data step around it; "netonly" returns the network output.
@@ -2208,13 +2216,17 @@ def nl_kernel_prox(K, y, A=None, P=None):
     eye = torch.eye(3, device=y.device, dtype=K.dtype); mem = {"r": None}
 
     def prox(v, rho):
-        KHy_ = KHy
-        if MEC and A is not None:
-            if MEC == "step" or mem["r"] is None:
-                xr = v.clamp(-1.0, 1.0); mem["r"] = A(xr) - nl_apply(K, xr); P.n["A"] += 1
-            KHy_ = KH @ torch.fft.fft2(y - mem["r"])[0].permute(1, 2, 0)[..., None]
-        rhs = KHy_ + float(rho) * torch.fft.fft2(v)[0].permute(1, 2, 0)[..., None]
-        return torch.fft.ifft2(torch.linalg.solve(KHK + float(rho) * eye, rhs)[..., 0].permute(2, 0, 1)[None]).real
+        KHy_ = KHy; z = v
+        # MEC_N passes of the two pieces: (1) mismatch of the linear filter against the TRUE operator at the current iterate (one operator call),
+        # (2) closed-form linear solve tied to v against the corrected measurement.  One pass (default) is the previous step.
+        for _ in range(int(os.environ.get("MEC_N", "1")) if (MEC == "step" and A is not None) else 1):
+            if MEC and A is not None:
+                if MEC == "step" or mem["r"] is None:
+                    xr = z.clamp(-1.0, 1.0); mem["r"] = A(xr) - nl_apply(K, xr); P.n["A"] += 1
+                KHy_ = KH @ torch.fft.fft2(y - mem["r"])[0].permute(1, 2, 0)[..., None]
+            rhs = KHy_ + float(rho) * torch.fft.fft2(v)[0].permute(1, 2, 0)[..., None]
+            z = torch.fft.ifft2(torch.linalg.solve(KHK + float(rho) * eye, rhs)[..., 0].permute(2, 0, 1)[None]).real
+        return z
     return prox
 
 
@@ -2378,9 +2390,13 @@ def nl_entry(y, model, A_funcs, betas, iN, gamma, deltas, rhos, mu_0, classes, a
             pd_ = A_funcs.pad; md_ = A_funcs.modulation.to(y.dtype)[None, None]; wk_ = (md_ != 0); rs_ = float(os.environ.get("PR2_RS", "1"))
 
             def _prox_pr2(v, rho):
-                G = _FM2.fft2_m(torch.nn.functional.pad(md_ * v, (pd_, pd_, pd_, pd_))); r = rs_ * float(rho)
-                u = G / (G.abs() + 1e-8) * (y + r * G.abs()) / (1 + r)
-                return torch.where(wk_.expand_as(v), _FM2.ifft2_m(u).real[..., pd_:-pd_, pd_:-pd_] * md_, v)
+                r = rs_ * float(rho); z = v
+                # PR2_N passes of the two closed-form pieces (per-coefficient magnitude fit with the phase of the CURRENT iterate; diagonal back-map tied to v).
+                # One pass (default) is the previous step exactly: on the kept pixels D crop F^-1[phase (y + r|G|)/(1 + r)] = (D crop F^-1[y phase] + r v)/(1 + r).
+                for _ in range(int(os.environ.get("PR2_N", "1"))):
+                    G = _FM2.fft2_m(torch.nn.functional.pad(md_ * z, (pd_, pd_, pd_, pd_)))
+                    z = torch.where(wk_.expand_as(v), (_FM2.ifft2_m(G / (G.abs() + 1e-8) * y).real[..., pd_:-pd_, pd_:-pd_] * md_ + r * v) / (1 + r), v)
+                return z
             Pl.prox = _prox_pr2
         x, rec, xf = unified(Pl, model, xi.clone(), xi.clone(), sched)
         KC = int(os.environ.get("PRCAND", "1"))
