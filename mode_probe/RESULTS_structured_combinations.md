@@ -1309,3 +1309,8 @@ step 3: spread of the weights across tasks (std / mean absolute value): 1.27
 | prmask | 28.38/0.289 | 28.99/0.270 | 28.64/0.287 | 25.31/0.491 |
 | cdp2 | 32.26/0.134 | 33.72/0.118 | 33.20/0.129 | 28.52/0.260 |
 | mean gain over no combination | - | +1.24 dB | +0.29 dB | -4.43 dB |
+
+# Nonlinear CT: cost of one data-step pass (2026-12-07, CTPROF=1, idle GPU)
+30 views: projection 1.1 ms | per-ray exact solve (2 x 50 bisections, float64) 8.2 ms | linear solve (dense decomposition, 3 products) 10.4 ms = about 20 ms per pass.
+60 views: 2.1 | 8.2 | 20.7 = about 31 ms per pass.  With V'v reused across passes and CTNL_BIS=12 (+4 Newton steps): per-ray 3.8-4.2 ms, linear 8.5 / 17.9 ms;
+loop time 10 passes 0.76 -> 0.67 s (30 views), 1.22 -> 1.11 s (60 views); 1 pass unchanged (0.29, 0.33-0.35 s).  CTNL_BIS default left at 50 (table results unchanged).

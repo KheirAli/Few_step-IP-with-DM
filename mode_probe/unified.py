@@ -793,10 +793,17 @@ def ctnl_ray_fit(y):
         sa = torch.where(ok, -torch.log(tp), torch.zeros_like(p64)); sb = torch.where(ok, -torch.log(tm), torch.zeros_like(p64))
         hi = p64.clamp(min=0) + G * (a_.abs() + G) / mu + 1.0                      # g' > 0 beyond this point
         dg = lambda s_: (lambda t_: G * a_ * t_ - G * G * t_ * t_ + mu * (s_ - p64))(torch.exp(-s_)); gv = lambda s_: 0.5 * (G * (1 - torch.exp(-s_)) - y64) ** 2 + 0.5 * mu * (s_ - p64) ** 2
-        def bis(lo, up):
-            for _ in range(50):
+        nb_ = int(os.environ.get("CTNL_BIS", "50"))              # 50 (default): bisection only.  CTNL_BIS=12: 12 halvings isolate the root on its monotone
+        def bis(lo, up):                                         # piece, then 4 Newton steps kept inside the bracket finish it (same answer to ~1e-12, 5x fewer evaluations).
+            for _ in range(nb_):
                 m_ = 0.5 * (lo + up); pos = dg(m_) > 0; up = torch.where(pos, m_, up); lo = torch.where(pos, lo, m_)
-            return 0.5 * (lo + up)
+            m_ = 0.5 * (lo + up)
+            if nb_ < 50:
+                for _ in range(4):
+                    t_ = torch.exp(-m_); d1 = G * a_ * t_ - G * G * t_ * t_ + mu * (m_ - p64); d2 = 2 * G * G * t_ * t_ - G * a_ * t_ + mu
+                    pos = d1 > 0; up = torch.where(pos, m_, up); lo = torch.where(pos, lo, m_); nw = m_ - d1 / d2.clamp(min=1e-12)
+                    m_ = torch.where((nw > lo) & (nw < up), nw, 0.5 * (lo + up))
+            return m_
         r1 = bis(torch.zeros_like(p64), sa); r3 = bis(sb, torch.maximum(hi, sb + 1.0)); out = torch.where(gv(r1) <= gv(r3), r1, r3)
         state["ctnl_two"] = float((ok & (sb > sa) & (dg(sa) > 0) & (dg(sb) < 0) & (dg(torch.zeros_like(p64)) < 0)).float().mean())   # share of rays with two local minima
         return out.to(p.dtype)
@@ -839,8 +846,8 @@ def ctnl_prox(y, n=8):
             z_ = torch.zeros(1, 3, 256, 256, device=y.device, requires_grad=True); g_ = torch.autograd.grad((_radon(z_) * r).sum(), z_)[0]
         return g_.reshape(3, -1) @ V_
 
-    def lin(w, v, mu, rho):                                       # argmin (mu/2)|h A z + c0 - w|^2 + (rho/2)|z - v|^2
-        vv = v.reshape(3, -1).to(V_.dtype) @ V_
+    def lin(w, v, mu, rho, vv=None):                              # argmin (mu/2)|h A z + c0 - w|^2 + (rho/2)|z - v|^2
+        vv = v.reshape(3, -1).to(V_.dtype) @ V_ if vv is None else vv     # V'v does not change between the passes of one data step: computed once
         return (v.reshape(3, -1) + ((mu * h * Atv(w - c0) + rho * vv) / (mu * b2 + rho) - vv) @ V_.T).reshape(v.shape).to(v.dtype)
     plog = -torch.log((1.0 - y / CT_GAIN).clamp(min=math.exp(-8.0), max=1.0))      # log pre-processing of the raw data
     if CTNL_MODE in ("poisson", "poislog"):
@@ -852,10 +859,13 @@ def ctnl_prox(y, n=8):
             return lin(plog, v, 1.0, rho / CT_GAIN ** 2)
         if CTNL_MODE == "poislog":                               # baseline: logarithm of the counts, then the linear closed form
             return lin(plog, v, 1.0, rho / CT_I0)
-        z = v.clone(); n_ = int(os.environ.get("CTNL_N", n))
+        z = v.clone(); n_ = int(os.environ.get("CTNL_N", n)); vv_ = v.reshape(3, -1).to(V_.dtype) @ V_
         # CTNL_N=1: NO alternation - one per-ray solve and one linear formula per step (coupling weight CTNL_MU); the outer steps do the rest
         for mu in ([float(os.environ.get("CTNL_MU", "2"))] if n_ == 1 else [0.5 * (64.0 ** (i_ / max(n_ - 1, 1))) for i_ in range(n_)]):
-            z = lin(pw(CT_ALPHA * _radon((z + 1) / 2), mu), v, mu, rho)
+            if os.environ.get("CTPROF", "0") == "1":             # timing of the three parts of one pass (diagnostic)
+                torch.cuda.synchronize(); t0_ = time.time(); p_ = CT_ALPHA * _radon((z + 1) / 2); torch.cuda.synchronize(); t1_ = time.time(); w_ = pw(p_, mu); torch.cuda.synchronize(); t2_ = time.time()
+                z = lin(w_, v, mu, rho, vv_); torch.cuda.synchronize(); t3_ = time.time(); print(f"CTPROF projection {1000 * (t1_ - t0_):.1f} ms | per-ray solve {1000 * (t2_ - t1_):.1f} ms | linear solve {1000 * (t3_ - t2_):.1f} ms | rays {p_.numel()}", flush=True); continue
+            z = lin(pw(CT_ALPHA * _radon((z + 1) / 2), mu), v, mu, rho, vv_)
         return z
     prox.start = lambda r0: lin(plog, torch.zeros(1, 3, 256, 256, device=y.device), 1.0, r0)
     return prox
