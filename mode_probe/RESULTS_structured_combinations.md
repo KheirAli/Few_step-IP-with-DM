@@ -1336,3 +1336,13 @@ loop time 10 passes 0.76 -> 0.67 s (30 views), 1.22 -> 1.11 s (60 views); 1 pass
 | ctnl60 | 28.73/0.254 | 29.10/0.256 | 28.76/0.266 |
 | prmask | 28.19/0.276 | 28.80/0.258 | 28.87/0.271 |
 | deblur_nl | 26.25/0.337 | 27.93/0.291 | 27.67/0.306 |
+
+# LSUN bedroom: predictors for blur then quantise / blur then clip (2026-12-07, `start_ablation_bed.py`; b<task>1 = one pass, b<task>8 = 8 passes), 58 test images
+
+dumps: {'bblurq1': 8000, 'bblurclip1': 8000, 'bblurq8': 8000, 'bblurclip8': 8000}
+| Task | Tuning faces, no combination: ours | + trained start (schedule x1 / x0.5 / x0.25) | TEST: network alone | TEST: trained start + ours (full protocol) | schedule used |
+|---|---|---|---|---|---|
+| bblurq1 | nan | 24.95 / 26.66 / 27.50 | 24.74/0.398 (input 20.28) | 24.86/0.382 | x0.25 |
+| bblurclip1 | nan | 23.93 / 25.94 / 27.17 | 24.50/0.409 (input 19.50) | 24.67/0.376 | x0.25 |
+| bblurq8 | nan | 26.63 / 27.52 / 27.87 | 24.83/0.396 (input 20.54) | 25.00/0.378 | x0.25 |
+| bblurclip8 | nan | 25.58 / 26.79 / 27.51 | 24.45/0.409 (input 19.92) | 24.69/0.367 | x0.25 |
