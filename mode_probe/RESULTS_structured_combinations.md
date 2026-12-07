@@ -1252,3 +1252,32 @@ Forward time per image: 0.04M 3.7 ms | 0.16M 3.9 | 0.64M 4.9 | 2.6M 6.6 | 10M 11
 | mri8 | 28.22/0.298 | 28.25/0.301 | 28.26/0.303 |
 | prmask | 28.99/0.270 | 29.00/0.270 | 29.01/0.270 |
 | cdp2 | 33.72/0.118 | 33.81/0.118 | 33.85/0.118 |
+
+# Two-piece tasks with 10 passes per model call, both datasets, and timing 1 vs 10 passes (2026-12-07, `ten_pass.py`; PR2_N, MEC_N added)
+
+| Dataset | Task | 10 passes of the two pieces | Table row |
+|---|---|---|---|
+| CelebA-HQ | blurq | 26.94/0.347 | 26.90/0.349 (8 passes) |
+| CelebA-HQ | blurclip | 24.72/0.386 | 24.67/0.387 (8 passes) |
+| CelebA-HQ | ctnl30 | 27.53/0.286 | 27.47/0.292 (1 pass) |
+| CelebA-HQ | ctnl60 | 28.42/0.276 | 28.73/0.254 (1 pass) |
+| CelebA-HQ | prmask | 28.02/0.299 | 28.19/0.276 (1 pass) |
+| CelebA-HQ | deblur_nl | 26.21/0.346 | 26.25/0.337 (1 pass) |
+| bedroom | blurq | 23.93/0.407 | 23.90/0.410 (8 passes) |
+| bedroom | blurclip | 22.65/0.440 | 22.60/0.442 (8 passes) |
+| bedroom | ctnl30 | 23.88/0.408 | 24.10/0.380 (1 pass) |
+| bedroom | ctnl60 | 24.86/0.378 | 25.46/0.319 (1 pass) |
+| bedroom | prmask | 19.03/0.491 | 25.37/0.346 (1 pass, signs fixed by the truth) |
+| bedroom | deblur_nl | 24.02/0.401 | 24.00/0.400 (1 pass) |
+| Task (CelebA-HQ) | 1 pass: total s / image (loop only) | 10 passes: total s / image (loop only) | GPU 7, other load before the run |
+|---|---|---|---|
+| blurq | 0.23 (0.23) | 0.25 (0.25) | 29% |
+| blurclip | 0.23 (0.23) | 0.24 (0.24) | 66% |
+| ctnl30 | 0.33 (0.31) | 0.95 (0.93) | 33% |
+| ctnl60 | 0.40 (0.37) | 1.53 (1.49) | 68% |
+| prmask | 1.26 (0.22) | 1.30 (0.24) | 73% |
+| deblur_nl | 0.26 (0.24) | 0.37 (0.36) | 36% |
+| unmasked PR, 4 calls | 1.25 (0.24) | 1.25 (0.24) | 47% |
+| unmasked PR, 8 calls | 1.51 (0.48) | 1.53 (0.50) | 41% |
+(bedroom masked PR is scored as produced here: 19.03 against 19.06 as produced with one pass.)
+Predictor alone for unmasked PR (start image after 200 plain passes, test sets): faces 21.12 dB, bedroom 16.78 dB.
