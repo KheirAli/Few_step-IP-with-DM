@@ -1281,3 +1281,31 @@ Forward time per image: 0.04M 3.7 ms | 0.16M 3.9 | 0.64M 4.9 | 2.6M 6.6 | 10M 11
 | unmasked PR, 8 calls | 1.51 (0.48) | 1.53 (0.50) | 41% |
 (bedroom masked PR is scored as produced here: 19.03 against 19.06 as produced with one pass.)
 Predictor alone for unmasked PR (start image after 200 plain passes, test sets): faces 21.12 dB, bedroom 16.78 dB.
+
+# Are the band-combination weights task-specific? (2026-12-07, `shared_weights.py`), 48 tuning faces
+
+step 1: spread of the weights across tasks (std / mean absolute value): 0.52
+step 2: spread of the weights across tasks (std / mean absolute value): 0.72
+step 3: spread of the weights across tasks (std / mean absolute value): 1.27
+| Task | No combination | Own weights | ONE shared set (average of all tasks) | Super-resolution's weights |
+|---|---|---|---|---|
+| sr_bicubic | 27.96/0.322 | 28.74/0.293 | 27.99/0.323 | 28.74/0.293 |
+| deblur_gauss | 29.36/0.291 | 30.00/0.261 | 29.17/0.295 | 28.52/0.356 |
+| inpainting | 30.04/0.238 | 30.53/0.213 | 29.52/0.245 | 27.55/0.296 |
+| jpeg | 25.74/0.429 | 27.70/0.323 | 26.31/0.399 | 23.71/0.543 |
+| deblur_nl | 26.16/0.366 | 26.40/0.328 | 26.28/0.332 | 20.41/0.561 |
+| hdr | 24.55/0.388 | 28.30/0.208 | 25.74/0.293 | 18.47/0.526 |
+| quant | 30.30/0.199 | 32.34/0.149 | 31.38/0.156 | 23.37/0.419 |
+| onebit | 27.35/0.276 | 29.81/0.211 | 26.91/0.273 | 20.52/0.542 |
+| gamma | 29.52/0.181 | 32.59/0.145 | 30.88/0.186 | 24.47/0.381 |
+| blurq | 26.27/0.386 | 27.48/0.340 | 26.49/0.376 | 24.83/0.482 |
+| blurclip | 26.30/0.341 | 26.39/0.352 | 25.98/0.366 | 22.91/0.490 |
+| ct60 | 30.71/0.173 | 32.06/0.173 | 31.56/0.181 | 26.66/0.312 |
+| ct30 | 29.69/0.221 | 30.20/0.220 | 29.27/0.244 | 21.67/0.382 |
+| ctnl60 | 27.76/0.247 | 28.87/0.246 | 28.20/0.242 | 21.57/0.494 |
+| ctnl30 | 27.44/0.294 | 27.85/0.285 | 27.19/0.304 | 22.18/0.461 |
+| mri4 | 30.41/0.195 | 31.26/0.194 | 30.90/0.197 | 22.41/0.360 |
+| mri8 | 27.76/0.294 | 28.22/0.298 | 27.91/0.303 | 21.99/0.390 |
+| prmask | 28.38/0.289 | 28.99/0.270 | 28.64/0.287 | 25.31/0.491 |
+| cdp2 | 32.26/0.134 | 33.72/0.118 | 33.20/0.129 | 28.52/0.260 |
+| mean gain over no combination | - | +1.24 dB | +0.29 dB | -4.43 dB |
