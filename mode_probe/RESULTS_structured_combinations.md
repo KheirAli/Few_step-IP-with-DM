@@ -1320,3 +1320,10 @@ loop time 10 passes 0.76 -> 0.67 s (30 views), 1.22 -> 1.11 s (60 views); 1 pass
 |---|---|---|---|---|
 | blurq | 26.20/0.368 | 27.31/0.329 | 27.98/0.324 | 28.36/0.315 |
 | blurclip | 23.22/0.428 | 23.82/0.387 | 25.81/0.358 | 27.35/0.335 |
+
+# Blur tasks: predictor RETRAINED on one-pass inputs, used as the start with one pass (2026-12-07, start_ablation.py TASKS='blurq1 blurclip1')
+
+| Task | Tuning faces, no combination: ours | + trained start (schedule x1 / x0.5 / x0.25) | TEST: network alone | TEST: trained start + ours (full protocol) | schedule used |
+|---|---|---|---|---|---|
+| blurq1 | nan | 23.95 / 26.53 / 26.26 | 28.03/0.322 (input 21.65) | 28.16/0.320 | x0.5 |
+| blurclip1 | nan | 22.35 / 23.87 / 25.45 | 27.03/0.353 (input 19.26) | 27.22/0.337 | x0.25 |
