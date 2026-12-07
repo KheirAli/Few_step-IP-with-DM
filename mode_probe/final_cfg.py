@@ -26,6 +26,10 @@ FINAL["pr_unmasked_free_4"] = ("deblur_nl", f"{_FREE} {_S4}", "prtF4_zband8_pruF
 _d = json.load(open(f"{L}/sched_cd2_prd_t05.json"))["4"]; FINAL["pr_unmasked_noniter_4"] = ("deblur_nl", f"{_ND} TILT=0.5 {sg(_d['sig'], _d['told'])}", "a2D4_zband8_prdD4.pt", 4, "prdD4")
 # ---- 6 December 2026: unmasked phase retrieval = predictor (504k model samples, tuning faces excluded) + 200 plain passes + 10-pass phase search in every data step ----
 FINAL["pr_unmasked_netfit_4"] = FINAL["pr_unmasked_4"]; FINAL["pr_unmasked_netfit_8"] = FINAL["pr_unmasked_8"]          # the previous table rows
-_tvf = lambda ex: " ".join(t for t in ex.split() if not t.startswith(("PRD_TV=", "PRD_NET="))) + " PRD_TV=0 PRD_CLASSIC=er PRD_CLN=200 PRD_NET=v5k8 PRD_INNER=10"
+_tvf = lambda ex: " ".join(t for t in ex.split() if not t.startswith(("PRD_TV=", "PRD_NET="))) + " PRD_TV=0 PRD_CLASSIC=er PRD_CLN=200 PRD_NET=v5k8"     # one data-step pass per call (PRD_INNER=10 = the phase-search ablation)
 _d4 = FINAL["pr_unmasked_noniter_4"][1]; _d8 = " ".join(t for t in _d4.split() if not t.startswith(("SIGS=", "SIGPOS=", "SIGTOLD="))) + " SIGS=" + ",".join(f"{v:.4f}" for v in gs(1.0, 8))
 FINAL["pr_unmasked_4"] = ("deblur_nl", _tvf(_d4), "prf4_zband8_prf4.pt", 4, "prf4"); FINAL["pr_unmasked_8"] = ("deblur_nl", _tvf(_d8), "prf8_zband8_prf8.pt", 8, "prf8")
+
+# ---- 7 December 2026: ONE pass per model call on the two blur tasks as well (8 alternations = ablation) ----
+FINAL["blurq_8pass"] = FINAL["blurq"]; FINAL["blurclip_8pass"] = FINAL["blurclip"]
+FINAL["blurq"] = ("deblur_nl", FINAL["blurq"][1] + " SPLIT_N=1 SPLIT_MU=8", "op1fq_zband8_blurq.pt", 4, "blurq"); FINAL["blurclip"] = ("deblur_nl", FINAL["blurclip"][1] + " SPLIT_N=1 SPLIT_MU=8", "op1fc_zband8_blurclip.pt", 4, "blurclip")

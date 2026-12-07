@@ -1187,3 +1187,20 @@ Forward time per image: 0.04M 3.7 ms | 0.16M 3.9 | 0.64M 4.9 | 2.6M 6.6 | 10M 11
 |---|---|---|---|---|---|
 | 4 | 19.67/0.538 | 19.95/0.533 | 19.91/0.533 | 19.85/0.535 | 0.90 s |
 | 8 | 20.15/0.478 | 20.45/0.473 | 20.42/0.472 | 20.34/0.474 | 1.34 s |
+
+# One data-step pass per model call on the last three rows (2026-12-07, `one_pass_blur.py`, `pr_final3.py <set> one`)
+
+| faces ONE PASS, calls | draw 0 | draw 1 | draw 2 | mean of three draws | time per image |
+|---|---|---|---|---|---|
+| 4 | 26.13/0.319 | 26.10/0.320 | 26.09/0.320 | 26.10/0.320 | 1.88 s |
+| 8 | 27.14/0.287 | 27.13/0.288 | 27.12/0.288 | 27.13/0.287 | 2.27 s |
+| bed ONE PASS, calls | draw 0 | draw 1 | draw 2 | mean of three draws | time per image |
+|---|---|---|---|---|---|
+| 4 | 19.54/0.538 | 19.80/0.533 | 19.77/0.533 | 19.70/0.534 | 1.39 s |
+| 8 | 19.77/0.491 | 20.03/0.488 | 20.02/0.487 | 19.94/0.489 | 1.05 s |
+| Row | One pass per model call | 8 passes (previous table row) |
+|---|---|---|
+| CelebA-HQ, blur then quantise | 26.20/0.368 | 26.90/0.349 |
+| CelebA-HQ, blur then clip | 23.22/0.428 | 24.67/0.387 |
+| bedroom, blur then quantise | 23.39/0.436 | 23.90/0.410 |
+| bedroom, blur then clip | 21.57/0.475 | 22.60/0.442 |
