@@ -1327,3 +1327,12 @@ loop time 10 passes 0.76 -> 0.67 s (30 views), 1.22 -> 1.11 s (60 views); 1 pass
 |---|---|---|---|---|---|
 | blurq1 | nan | 23.95 / 26.53 / 26.26 | 28.03/0.322 (input 21.65) | 28.16/0.320 | x0.5 |
 | blurclip1 | nan | 22.35 / 23.87 / 25.45 | 27.03/0.353 (input 19.26) | 27.22/0.337 | x0.25 |
+
+# Predictor as the start + 8 passes per data step, remaining two-piece tasks (2026-12-07, `pred_8pass.py`), 107 CelebA-HQ test faces
+
+| Task | Ours, one pass, no predictor | Predictor + ours, one pass | Predictor + ours, 8 passes |
+|---|---|---|---|
+| ctnl30 | 27.47/0.292 | 27.91/0.293 | 27.87/0.280 |
+| ctnl60 | 28.73/0.254 | 29.10/0.256 | 28.76/0.266 |
+| prmask | 28.19/0.276 | 28.80/0.258 | 28.87/0.271 |
+| deblur_nl | 26.25/0.337 | 27.93/0.291 | 27.67/0.306 |
