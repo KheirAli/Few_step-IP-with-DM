@@ -307,7 +307,7 @@ PSNR / LPIPS (VGG). CelebA-HQ: 107 test images. Bedroom: 58. One run per method.
 |---|---|---|---|---|---|---|
 | SR x4 | 27.24/0.287 | 27.45/0.284 | 24.34/0.287 | 25.47/0.414 | 28.18/0.338 | 28.28/0.297 |
 | Gaussian deblur | 28.92/0.249 | 29.02/0.246 | 25.12/0.260 | 26.60/0.340 | 30.19/0.285 | 29.69/0.273 |
-| Inpainting 70% | 29.06/0.204 | 29.31/0.204 | 27.19/0.249 | 27.56/0.299 | 29.37/0.293 | 29.98/0.205 |
+| Inpainting 70% | 29.06/0.204 | 29.31/0.204 | 27.19/0.249 | 27.56/0.299 | 29.37/0.293 | 30.56/0.195 |
 | JPEG QF5 | 26.05/0.358 | 26.46/0.355 | 24.05/0.302 | 28.15/0.259 | n/a | 27.38/0.324 |
 | Nonlinear deblur | 24.88/0.302 | 25.13/0.307 | 23.19/0.305 | 26.26/0.312 | n/a | 26.25/0.337 |
 | HDR | 23.17/0.359 | 25.07/0.279 | 25.62/0.272 | 25.88/0.271 | n/a | 26.42/0.268 |
@@ -336,7 +336,7 @@ RAM takes linear operators only (n/a elsewhere).
 |---|---|---|---|---|---|---|
 | SR x4 | 23.89/0.375 | 24.35/0.368 | 21.22/0.429 | 22.07/0.542 | 24.96/0.381 | 24.76/0.355 |
 | Gaussian deblur | 25.83/0.308 | 25.85/0.305 | 21.98/0.372 | 22.84/0.505 | 27.42/0.290 | 26.46/0.291 |
-| Inpainting 70% | 25.77/0.264 | 25.86/0.264 | 24.54/0.330 | 25.67/0.318 | 26.90/0.309 | 26.82/0.263 |
+| Inpainting 70% | 25.77/0.264 | 25.86/0.264 | 24.54/0.330 | 25.67/0.318 | 26.90/0.309 | 27.29/0.253 |
 | JPEG QF5 | 23.80/0.403 | 24.61/0.384 | 20.73/0.451 | 26.23/0.313 | n/a | 25.35/0.359 |
 | Nonlinear deblur | 23.53/0.356 | 23.65/0.366 | 21.45/0.411 | 25.18/0.328 | n/a | 24.00/0.400 |
 | HDR | 22.93/0.301 | 25.26/0.236 | 15.05/0.521 | 25.49/0.260 | n/a | 26.03/0.231 |
@@ -772,3 +772,12 @@ One-pass versions of these rows, for the ablation (weights refitted; unmasked PR
 | Blur then clip, bedroom | 22.60/0.442 | 21.57/0.475 |
 | Unmasked PR, CelebA-HQ, 4 / 8 calls | 26.33/0.315, 27.65/0.275 | 26.10/0.320, 27.13/0.287 |
 | Unmasked PR, bedroom, 4 / 8 calls | 19.85/0.535, 20.34/0.474 | 19.70/0.534, 19.94/0.489 |
+
+
+## Inpainting start (9 December 2026)
+
+The start image for inpainting was PnP-CM's median fill: a Python loop over the missing pixels that takes 0.5 to 1.0 s per image and ran before our timer, so it was NOT in the reported 0.19 s.
+It is replaced by a vectorised fill (`LINSTART=nblur`: Gaussian-blurred measured pixels divided by the blurred mask, four window widths, a few convolutions, a few ms).
+Full protocol: CelebA-HQ 29.98/0.205 -> 30.56/0.195; bedroom 26.82/0.263 -> 27.29/0.253 (now above RAM's 26.90 on bedroom). PnP-CM keeps its own median fill; its time also excludes it.
+A start is necessary for this task: from zeros the best of six schedules gives 20.9 dB on tuning faces (30.0 with the median fill, 30.5 with the vectorised fill), because the
+data step never changes the missing pixels. Best-PSNR counts: CelebA-HQ ours 14, DAPS 5, RAM 1; bedroom ours 13, DAPS 5, RAM 2.

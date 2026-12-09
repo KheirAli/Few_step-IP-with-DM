@@ -31,3 +31,6 @@ _d4 = FINAL["pr_unmasked_noniter_4"][1]; _d8 = " ".join(t for t in _d4.split() i
 FINAL["pr_unmasked_4"] = ("deblur_nl", _tvf(_d4), "prf4_zband8_prf4.pt", 4, "prf4"); FINAL["pr_unmasked_8"] = ("deblur_nl", _tvf(_d8), "prf8_zband8_prf8.pt", 8, "prf8")
 # one-pass variants of the two blur tasks (ablation rows; used by the trained-start ablation with one pass)
 FINAL["blurq1"] = ("deblur_nl", FINAL["blurq"][1] + " SPLIT_N=1 SPLIT_MU=8", "op1fq_zband8_blurq.pt", 4, "blurq"); FINAL["blurclip1"] = ("deblur_nl", FINAL["blurclip"][1] + " SPLIT_N=1 SPLIT_MU=8", "op1fc_zband8_blurclip.pt", 4, "blurclip")
+
+# ---- 9 December 2026: inpainting starts from a vectorised fill (no loop over pixels) in place of PnP-CM's median fill ----
+FINAL["inpainting_medianfill"] = FINAL["inpainting"]; FINAL["inpainting"] = ("inpainting", FINAL["inpainting"][1] + " LINSTART=nblur", "inpfill_zband8_inpainting.pt", 4, "inpainting")
