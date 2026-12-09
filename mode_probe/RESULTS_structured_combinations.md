@@ -1346,3 +1346,8 @@ dumps: {'bblurq1': 8000, 'bblurclip1': 8000, 'bblurq8': 8000, 'bblurclip8': 8000
 | bblurclip1 | nan | 23.93 / 25.94 / 27.17 | 24.50/0.409 (input 19.50) | 24.67/0.376 | x0.25 |
 | bblurq8 | nan | 26.63 / 27.52 / 27.87 | 24.83/0.396 (input 20.54) | 25.00/0.378 | x0.25 |
 | bblurclip8 | nan | 25.58 / 26.79 / 27.51 | 24.45/0.409 (input 19.92) | 24.69/0.367 | x0.25 |
+
+# Inpainting start image (checked 2026-12-09)
+Start = PnP-CM's own median fill (`functions/median_inpainting.py`, run in the wrapper before our timer starts): every missing pixel takes the median of the measured pixels in the
+smallest window around it that contains any.  On one test face: 28.14 dB against the truth; 0.5 s (CPU) to 1.0 s (GPU) per image, a Python loop over the 45,960 missing pixels.
+This time is NOT in the 0.19 s reported for inpainting (nor in PnP-CM's time, which uses the same wrapper).  All other linear tasks start from zeros.
