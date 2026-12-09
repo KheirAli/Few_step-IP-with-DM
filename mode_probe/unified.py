@@ -2669,6 +2669,16 @@ def lin_entry(ATy, x_init, model, A_funcs, betas, iN, gamma, deltas, rhos, mu_0,
         Pl.prox = svd_prox(A_funcs, ATy)
     if DISC > 0:
         Pl.prox = disc_prox(Pl)
+    _ls = os.environ.get("LINSTART", "")
+    if _ls == "zeros":                                          # start image = zeros (no fill)
+        x_init = torch.zeros_like(x_init)
+    elif _ls == "nblur":                                        # inpainting: vectorised fill - blurred measured pixels divided by the blurred mask (no loop over pixels)
+        ya = ATy.reshape(x_init.shape).float(); mk = (ya.abs().sum(1, keepdim=True) > 0).float(); out_ = ya.clone(); need = 1 - mk
+        for sd in (1.0, 2.0, 4.0, 8.0):                         # widening Gaussian windows; a pixel is filled by the first window that reaches measured pixels
+            k_ = torch.arange(-int(4 * sd), int(4 * sd) + 1, device=ya.device).float(); g1 = torch.exp(-0.5 * (k_ / sd) ** 2); g1 = g1 / g1.sum()
+            bl = lambda t: torch.nn.functional.conv2d(torch.nn.functional.conv2d(t, g1.view(1, 1, 1, -1).expand(t.shape[1], 1, 1, -1), padding=(0, len(g1) // 2), groups=t.shape[1]), g1.view(1, 1, -1, 1).expand(t.shape[1], 1, -1, 1), padding=(len(g1) // 2, 0), groups=t.shape[1])
+            num = bl(ya * mk); den = bl(mk); ok = (den > 0.05) & (need > 0); out_ = torch.where(ok, num / den.clamp(min=1e-6), out_); need = need * (~ok).float()
+        x_init = out_.clamp(-1, 1).to(x_init.dtype)
     if os.environ.get("LINWARM", "0") == "1" and LINEXACT:      # explicit warm start: the regularised inverse of the measurement (one closed-form solve)
         x_init = Pl.prox(torch.zeros_like(x_init), float(sched[2][0]) * float(os.environ.get("LINWARM_R", "1"))).clamp(-1.0, 1.0)
     if os.environ.get("FIRE", "0") == "1":

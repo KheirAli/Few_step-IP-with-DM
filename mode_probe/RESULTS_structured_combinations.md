@@ -1351,3 +1351,22 @@ dumps: {'bblurq1': 8000, 'bblurclip1': 8000, 'bblurq8': 8000, 'bblurclip8': 8000
 Start = PnP-CM's own median fill (`functions/median_inpainting.py`, run in the wrapper before our timer starts): every missing pixel takes the median of the measured pixels in the
 smallest window around it that contains any.  On one test face: 28.14 dB against the truth; 0.5 s (CPU) to 1.0 s (GPU) per image, a Python loop over the 45,960 missing pixels.
 This time is NOT in the 0.19 s reported for inpainting (nor in PnP-CM's time, which uses the same wrapper).  All other linear tasks start from zeros.
+
+# Inpainting: zero start and vectorised fill (2026-12-09, LINSTART=zeros|nblur), 48 tuning faces, no band combination
+
+ZS median (current): 30.04 / 0.238
+ZS zeros, same schedule: 16.05 / 0.654
+ZS zeros, 1.2,0.4,0.12,0.02: 20.10 / 0.514
+ZS zeros, 2.0,0.6,0.15,0.02: 20.42 / 0.469
+ZS zeros, 3.0,1.0,0.2,0.02: 20.91 / 0.544
+ZS zeros, 0.7,0.25,0.05,0.01: 18.28 / 0.578
+ZS zeros, 5.0,1.5,0.3,0.03: 20.41 / 0.584
+ZS vectorised fill, same schedule: 30.51 / 0.228
+ZS vectorised fill, 0.5,0.2,0.03,0.01: 29.98 / 0.279
+
+# Inpainting with the vectorised fill start, full protocol (2026-12-09, `inp_fill.py`)
+
+| Dataset | Median fill (table) | Vectorised fill |
+|---|---|---|
+| CelebA-HQ | 29.98/0.205 | 30.56/0.195 |
+| LSUN bedroom | 26.82/0.263 | 27.29/0.253 |
