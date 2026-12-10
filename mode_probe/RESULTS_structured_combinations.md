@@ -1467,3 +1467,21 @@ CT, MRI, nonlinear CT, blur tasks, tone, nonlinear deblur, coded diffraction: Ga
 Rank correlation of the measured true-start gain with the start share: -0.14 (n = 19).  The linear, small-perturbation memory does NOT predict which tasks depend on their start.
 Model gain d is well below the Gaussian-model value in the middle bands (0.4-0.6 at 6-12 cycles in the first step, against 0.9 predicted).
 Level check: total error of the first data-step image / first noise power is 0.00-0.68 on every task (the schedules cover the error in total), but far above 1 in the lowest bands, where the tilted noise has almost no power.
+
+# START-TRANSFER CURVES and wrong-solution test (2026-12-10, `start_curve.py`, STARTX=mix|neg|rot), 48 tuning faces, final configurations, no band combination
+
+| Task | s = 0 (truth) | 0.25 | 0.5 | 0.75 | 1 (usual start) | 1.5 | spread over s (dB) |
+|---|---|---|---|---|---|---|---|
+
+# START-TRANSFER CURVES and wrong-solution test (2026-12-10, `start_curve.py`; STARTX=mix|neg|rot), 48 tuning faces, final configurations, no band combination
+Start = truth + s x (usual start - truth).  Final PSNR at s = 0 / 0.25 / 0.5 / 0.75 / 1 / 1.5:
+unmasked PR 29.91 29.57 28.54 27.18 26.29 24.79 | masked PR 31.17 30.70 29.64 28.55 27.64 25.93 | nonlinear deblur 27.79 27.67 27.27 26.69 26.16 25.21 |
+inpainting 31.62 31.47 31.22 30.89 30.51 29.52 | blur+quant 27.17 27.14 26.98 26.70 26.27 25.10 | MRI8 28.50 28.59 28.49 28.19 27.76 26.63 |
+deblur 29.83 29.82 29.72 29.55 29.36 28.82 | quant 30.69 30.67 30.61 30.49 30.30 29.95 | cdp 32.57 32.51 32.45 32.37 32.26 31.88 | tone 29.69 29.65 29.61 29.56 29.52 29.44 |
+SR 27.97 28.27 28.26 28.10 27.96 27.45 | MRI4 30.40 30.60 30.68 30.61 30.41 29.65 | CT60 30.46 30.63 30.71 30.74 30.71 30.42 | CT30 29.45 29.78 29.90 29.85 29.69 - |
+nlCT60 26.96 27.36 27.61 27.73 27.76 27.64 | nlCT30 27.19 27.70 27.86 27.73 27.44 26.73 | JPEG 25.34 25.59 25.73 25.78 25.76 25.57 | HDR 23.23 23.98 24.68 24.84 24.55 24.34 |
+blur+clip 25.14 26.10 27.08 26.85 26.30 25.77 | one-bit 25.41 26.76 27.59 27.84 27.35 24.01.
+Wrong-solution test (PSNR against the truth | against the transformed truth):
+masked PR from the sign-flipped truth 6.54 | 29.73 (stays on the copy) | unmasked PR from the truth rotated by 180 degrees 10.48 | 29.48 (stays on the copy) |
+controls: SR from -truth 25.89 | 6.77, from rotated truth 27.26 | 10.67 (returns to the truth); quantisation from -truth 29.72 | 6.89; MRI8 from rotated truth 26.53 | 10.72 (return to the truth) |
+inpainting from the rotated truth 12.48 | 14.74 (neither: the null-space content of the start is wrong and out of reach) | unmasked PR from -truth 8.78 | 11.93 (not a consistent image).

@@ -1078,6 +1078,8 @@ def hdr_prox(y):
 import main as M
 import wrappers.natural_nonlinear_wrapper as WN
 import wrappers.natural_linear_wrapper as WL
+if os.environ.get("FASTFILL", "0") == "1":      # skip the slow per-pixel median fill of the baseline wrapper (the start is then set by LINSTART)
+    WL.median_inpainting = lambda y_, mask_, c_, s_: y_.reshape(1, -1)
 from pnp_cm_scheme.natural_nonlinear_scheme import (
     get_scalings_for_boundary_condition, append_dims, get_next_alpha, compute_alpha, phase_retrieval_initialization)
 
@@ -1821,6 +1823,23 @@ def run_steps(P, model, st, sched, idx, nfe, pas=0):
                 state["probe"]["e_x"].append([float((torch.fft.fft2((xt.float() - _gp), norm="ortho").abs() ** 2)[..., _bip == b_].sum() / xt.numel()) for b_ in range(8)])
                 if n_it == len(idx) - 1:
                     os.makedirs(os.environ["PROBEDIR"], exist_ok=True); json.dump(state["probe"], open(f"{os.environ['PROBEDIR']}/{state['img']}.json", "w")); state["_pdl"] = None
+            if os.environ.get("CMJAC", "0") == "1" and pas == 0:
+                # CONTRACTION PROBE (diagnostic): the largest singular value of the model's Jacobian at its actual input, by power iteration on J'J
+                # (J v by a finite difference, J' w by back-propagation).  Below 1 = the model call contracts every direction at this input.
+                _lvj = told_level(sig_t[i], sig_cm[i], pas, i) * (FINTOLD if n_it == len(idx) - 1 else 1.0); _u = z_noisy.detach().float(); _v = torch.randn_like(_u); _v = _v / _v.norm(); _sv = 0.0
+                with torch.no_grad(): _f0 = cm(model, _u.to(z_noisy.dtype), _lvj).float()
+                for _ in range(int(os.environ.get("CMJAC_IT", "12"))):
+                    with torch.no_grad(): _jv = (cm(model, (_u + 1e-2 * _v).to(z_noisy.dtype), _lvj).float() - _f0) / 1e-2
+                    _sv = float(_jv.norm())
+                    with torch.enable_grad():
+                        _ur = _u.clone().requires_grad_(True); _g = torch.autograd.grad((cm(model, _ur.to(z_noisy.dtype), _lvj).float() * _jv).sum(), _ur)[0]
+                    _v = _g / _g.norm().clamp(min=1e-12)
+                # average gain on a random direction, for comparison
+                _r = torch.randn_like(_u); _r = _r / _r.norm()
+                with torch.no_grad(): _avg = float(((cm(model, (_u + 1e-2 * _r).to(z_noisy.dtype), _lvj).float() - _f0) / 1e-2).norm())
+                state.setdefault("cmjac", []).append((_sv, _avg, float(_lvj.flatten()[0]) if hasattr(_lvj, "flatten") else float(_lvj)))
+                if n_it == len(idx) - 1:
+                    os.makedirs(os.environ["PROBEDIR"], exist_ok=True); json.dump(state["cmjac"], open(f"{os.environ['PROBEDIR']}/jac_{state['img']}.json", "w")); state["cmjac"] = []
             if float(os.environ.get("PRD_SWARM", "0")) > 0: state["hist"].append(xt.detach().clone())    # the model output of this step
             _ens = int(os.environ.get("ENS", "1")); state["ens_R"] = None
             if _ens > 1 and (not os.environ.get("ENSSTEPS", "") or str(n_it) in os.environ["ENSSTEPS"].split(",")):
@@ -2032,6 +2051,11 @@ def unified_combo(P, model, z0, x0, sched):
 def unified(P, model, z0, x0, sched):
     if os.environ.get("STARTX", "") == "truth" and state.get("gt") is not None:      # DIAGNOSTIC ONLY: how much would a perfect start image be worth for this task?
         z0 = state["gt"].to(z0.device).to(z0.dtype).clone(); x0 = z0.clone()
+    if os.environ.get("STARTX", "") in ("mix", "neg", "rot") and state.get("gt") is not None:
+        # DIAGNOSTIC ONLY - the start-transfer curve.  mix: start = truth + STARTMIX x (usual start - truth)  (0 = truth, 1 = usual start, above 1 = further away along the same direction);
+        # neg: start = -truth (sign-flipped truth);  rot: start = the truth rotated by 180 degrees.  For measurements invariant under the flip these are consistent wrong solutions.
+        g_ = state["gt"].to(z0.device).to(z0.dtype); m_ = float(os.environ.get("STARTMIX", "1")); k_ = os.environ["STARTX"]
+        z0 = g_ + m_ * (z0 - g_) if k_ == "mix" else (-g_ if k_ == "neg" else torch.flip(g_, dims=(2, 3))); x0 = (g_ + m_ * (x0 - g_)) if k_ == "mix" else z0.clone()
     if COMBO:
         return unified_combo(P, model, z0, x0, sched)
     if HALF:
@@ -2780,7 +2804,7 @@ def lin_entry(ATy, x_init, model, A_funcs, betas, iN, gamma, deltas, rhos, mu_0,
         x_init = torch.zeros_like(x_init)
     elif _ls == "nblur":                                        # inpainting: vectorised fill - blurred measured pixels divided by the blurred mask (no loop over pixels)
         ya = ATy.reshape(x_init.shape).float(); mk = (ya.abs().sum(1, keepdim=True) > 0).float(); out_ = ya.clone(); need = 1 - mk
-        for sd in (1.0, 2.0, 4.0, 8.0):                         # widening Gaussian windows; a pixel is filled by the first window that reaches measured pixels
+        for sd in [float(v) for v in os.environ.get("NBLUR_SD", "1,2,4,8").split(",")]:   # widening Gaussian windows; a pixel is filled by the first window that reaches measured pixels
             k_ = torch.arange(-int(4 * sd), int(4 * sd) + 1, device=ya.device).float(); g1 = torch.exp(-0.5 * (k_ / sd) ** 2); g1 = g1 / g1.sum()
             bl = lambda t: torch.nn.functional.conv2d(torch.nn.functional.conv2d(t, g1.view(1, 1, 1, -1).expand(t.shape[1], 1, 1, -1), padding=(0, len(g1) // 2), groups=t.shape[1]), g1.view(1, 1, -1, 1).expand(t.shape[1], 1, -1, 1), padding=(len(g1) // 2, 0), groups=t.shape[1])
             num = bl(ya * mk); den = bl(mk); ok = (den > 0.05) & (need > 0); out_ = torch.where(ok, num / den.clamp(min=1e-6), out_); need = need * (~ok).float()
