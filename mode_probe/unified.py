@@ -297,6 +297,21 @@ def prd_setup(y):
         # noise-aware data-fit: the EXACT minimiser, per Fourier coefficient, of (1/2)(|c| - y)^2 + (rho'/2)|c - u|^2.
         # The magnitude moves only part of the way to the (noisy) measurement; the phase is kept.  One FFT pair.
         g = torch.nn.functional.pad((img * 0.5 + 0.5), (64, 64, 64, 64)); G = _FU.fft2_m(g); r4 = 4.0 * float(rho)
+        _sw = float(os.environ.get("PRD_SWARM", "0"))
+        if _sw > 0 and len(state.get("hist", [])) > 0 and not state.get("_insw"):
+            # SWARM OF ANCHORS WITHOUT EXTRA MODEL CALLS.  Candidates for the anchor = images the loop has already produced (earlier model outputs and data-step images)
+            # plus the current one.  Each candidate i gets, per Fourier coefficient k, the evidence J_ik = (a_k - |G_ik|)^2 / (sigma^2 + s_k^2 / 2): how much the measurement
+            # disagrees with it, in units of measurement noise plus the model's calibrated error.  The anchor becomes the evidence-weighted combination
+            # sum_i w_ik G_ik, w_ik ~ exp(-J_ik / (2 PRD_SWARM)); then the usual data step runs once on that anchor.  One model call per step, as before.
+            if "rcal" not in _ST: _ST["rcal"] = torch.load(os.environ["PRD_RCALFILE"]).to(G.device)
+            ii_ = torch.arange(384, device=G.device).float() - 192; rad_ = (ii_[:, None] ** 2 + ii_[None, :] ** 2).sqrt(); RE_ = torch.cat([torch.zeros(1), torch.logspace(0, math.log10(272.0), 40)]).to(G.device)
+            s2k = _ST["rcal"][min(state.get("step", (0, 1))[0], _ST["rcal"].shape[0] - 1)][torch.bucketize(rad_, RE_[1:-1]).clamp(max=39)]
+            Cs = torch.stack([G] + [_FU.fft2_m(torch.nn.functional.pad(h.to(G.device).float() * 0.5 + 0.5, (64, 64, 64, 64))) for h in state["hist"][-int(os.environ.get("PRD_SWARMM", "3")):]])
+            Jk = (amp - Cs.abs()) ** 2 / (float(os.environ.get("PRD_RCALSIG", "0.05")) ** 2 + 0.5 * s2k); w_ = torch.softmax(-Jk / (2 * _sw), dim=0); Gm = (w_ * Cs).sum(0)
+            state["_insw"] = True
+            try: out_ = soft_fit((_FU.ifft2_m(Gm).real[..., 64:320, 64:320].clamp(0, 1) * 2 - 1).to(img.dtype), rho)
+            finally: state["_insw"] = False
+            return out_
         _rc = os.environ.get("PRD_RCAL", "")
         if _rc:
             # A DISTRIBUTION in place of the point anchor.  Belief about each Fourier coefficient: c ~ N(G_v, s_k^2), with s_k^2 = the model's measured error at that radial
@@ -1718,6 +1733,9 @@ def run_steps(P, model, st, sched, idx, nfe, pas=0):
         else:
             state["step"] = (n_it, len(idx))
             zt = gauss_newton(P, zt, xt_m - ut_m, rho[i], sig_t[i])
+        if float(os.environ.get("PRD_SWARM", "0")) > 0:
+            if n_it == 0 and pas == 0: state["hist"] = []
+            state["hist"].append(zt.detach().clone())               # the data-step image of this step
         if z1 is None:
             z1 = zt.clone()
         _sx = os.environ.get("STARTX", "")
@@ -1759,6 +1777,7 @@ def run_steps(P, model, st, sched, idx, nfe, pas=0):
                 if pas == 0 and state["img"] < S0:
                     print("INVIN fraction of components taken from the inverted measurement:", round(state["invfrac"], 3), "at sigma", round(float(sig_t[i]), 3), flush=True)
             xt = cm(model, z_noisy, told_level(sig_t[i], sig_cm[i], pas, i) * (FINTOLD if n_it == len(idx) - 1 else 1.0))
+            if float(os.environ.get("PRD_SWARM", "0")) > 0: state["hist"].append(xt.detach().clone())    # the model output of this step
             _ens = int(os.environ.get("ENS", "1")); state["ens_R"] = None
             if _ens > 1 and (not os.environ.get("ENSSTEPS", "") or str(n_it) in os.environ["ENSSTEPS"].split(",")):
                 # SEVERAL MODEL OUTPUTS FOR ONE STEP (same input image, independent noise draws).  Each output gives, for every Fourier coefficient, a phase estimate;

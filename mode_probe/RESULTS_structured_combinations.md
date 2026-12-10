@@ -1388,3 +1388,25 @@ RC box +-0.5 s, 10 passes: 25.89 dB (n=48)
 RC box +-1 s, 10 passes: 24.75 dB (n=48)
 RC box +-2 s, 10 passes: 23.40 dB (n=48)
 RC box +-3 s, 10 passes: 22.94 dB (n=48)
+
+# Unmasked phase retrieval: search over phase-perturbed candidates around the start, selected by magnitude fit (2026-12-09, `pr_search.py`)
+
+SRCH images 48, 64 candidates each, 150 plain passes; start quality in dB
+SRCH band 4-32 cycles, phase noise 0.3 rad: base 21.15 | chosen by magnitude fit 21.13 | by low-frequency fit 21.15 | best by truth 21.20 | mean of 4 best fits 21.38 | corr(fit, quality) -0.27
+SRCH band 4-32 cycles, phase noise 0.7 rad: base 21.15 | chosen by magnitude fit 21.08 | by low-frequency fit 21.12 | best by truth 21.19 | mean of 4 best fits 21.55 | corr(fit, quality) -0.67
+SRCH band 4-32 cycles, phase noise 1.2 rad: base 21.15 | chosen by magnitude fit 21.15 | by low-frequency fit 21.15 | best by truth 21.16 | mean of 4 best fits 21.60 | corr(fit, quality) -0.80
+SRCH band 2-16 cycles, phase noise 0.3 rad: base 21.15 | chosen by magnitude fit 21.12 | by low-frequency fit 21.14 | best by truth 21.21 | mean of 4 best fits 21.39 | corr(fit, quality) -0.37
+SRCH band 2-16 cycles, phase noise 0.7 rad: base 21.15 | chosen by magnitude fit 21.09 | by low-frequency fit 21.14 | best by truth 21.20 | mean of 4 best fits 21.54 | corr(fit, quality) -0.75
+SRCH band 2-16 cycles, phase noise 1.2 rad: base 21.15 | chosen by magnitude fit 21.14 | by low-frequency fit 21.14 | best by truth 21.15 | mean of 4 best fits 21.42 | corr(fit, quality) -0.80
+SRCH band 8-48 cycles, phase noise 0.3 rad: base 21.15 | chosen by magnitude fit 21.14 | by low-frequency fit 21.15 | best by truth 21.19 | mean of 4 best fits 21.37 | corr(fit, quality) -0.12
+SRCH band 8-48 cycles, phase noise 0.7 rad: base 21.15 | chosen by magnitude fit 21.09 | by low-frequency fit 21.10 | best by truth 21.18 | mean of 4 best fits 21.55 | corr(fit, quality) -0.41
+SRCH band 8-48 cycles, phase noise 1.2 rad: base 21.15 | chosen by magnitude fit 21.14 | by low-frequency fit 21.13 | best by truth 21.15 | mean of 4 best fits 21.70 | corr(fit, quality) -0.75
+
+# Unmasked phase retrieval: calibrated-belief data step (PRD_RCAL=map, x2), full protocol on the test set (2026-12-09, `pr_belief2.py`)
+
+| Version | Test (107, one noise draw) | Scalar rho, same passes and calls (one draw) |
+|---|---|---|
+| calibrated belief, 10 passes, 4 calls | 26.53/0.336 | 26.36/0.315 |
+| calibrated belief, 10 passes, 8 calls | 27.70/0.298 | 27.66/0.274 |
+| calibrated belief, 1 pass, 4 calls | 26.21/0.334 | 26.13/0.319 |
+| calibrated belief, 1 pass, 8 calls | 27.14/0.302 | 27.14/0.287 |
