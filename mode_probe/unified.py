@@ -788,8 +788,18 @@ def ct_prox(y, n_cg=None):
             d_ = torch.load(os.path.abspath(f"../mode_probe/ct_svd_{CT_K}.pt")); _CTSVD["V"] = d_["V"].to(y.device); _CTSVD["s2"] = (d_["s"].to(y.device) ** 2)
         V_, s2_ = _CTSVD["V"], _CTSVD["s2"]; cy = At(y, torch.zeros(1, 3, 256, 256, device=y.device)).reshape(3, -1) @ V_      # [3, r]
 
+        _lr = os.environ.get("LINRCAL", ""); _T = {}; bin_ = (torch.arange(s2_.numel(), device=y.device) * 256 // s2_.numel()).clamp(max=255)     # components are ordered by singular value
+
         def prox_svd(v, rho):
-            rho = float(rho); vv = v.reshape(3, -1).to(V_.dtype) @ V_
+            rho = float(rho); vv = v.reshape(3, -1).to(V_.dtype) @ V_; st_ = state.get("step", (0, 1))[0]
+            if _lr == "cal" and state.get("gt") is not None:    # calibrated normal belief (see svd_prox): the anchor's squared error per component bin and step
+                e2 = ((vv - state["gt"].to(v.device).reshape(3, -1).to(V_.dtype) @ V_) ** 2).mean(0)
+                tb = torch.zeros(256, device=v.device, dtype=e2.dtype).index_add_(0, bin_, e2) / torch.zeros(256, device=v.device, dtype=e2.dtype).index_add_(0, bin_, torch.ones_like(e2)).clamp(min=1)
+                os.makedirs(os.environ["LINRCALDIR"], exist_ok=True); torch.save(tb.float().cpu(), f"{os.environ['LINRCALDIR']}/{os.environ.get('SHARD', '0').split(':')[0]}_{state['img']}_{st_}.pt")
+            if _lr == "use":
+                if "t" not in _T: _T["t"] = torch.load(os.environ["LINRCALFILE"]).to(v.device).to(V_.dtype)
+                rk = float(os.environ.get("LINRCALX", "1")) * SIGY ** 2 / _T["t"][min(st_, _T["t"].shape[0] - 1)][bin_].clamp(min=1e-10)
+                return (v.reshape(3, -1) + ((cy + rk * vv) / (s2_ + rk) - vv) @ V_.T).reshape(v.shape).to(v.dtype)
             return (v.reshape(3, -1) + ((cy + rho * vv) / (s2_ + rho) - vv) @ V_.T).reshape(v.shape).to(v.dtype)
         return prox_svd
 
@@ -944,8 +954,19 @@ def mri_prox(y):
     """EXACT data-fit, one division per k-space coefficient: measured lines are blended with the model's k-space, the rest is kept."""
     Y = torch.complex(y[..., :256], y[..., 256:]); M = _mri_mask(y.device)
 
+    _lr = os.environ.get("LINRCAL", ""); _T = {}; fr_ = torch.fft.fftfreq(256, device=y.device) * 256; rb_ = torch.bucketize((fr_[:, None] ** 2 + fr_[None, :] ** 2).sqrt(), torch.logspace(0, math.log10(182.0), 47).to(y.device)).clamp(max=47)
+
     def prox(v, rho):
-        return torch.fft.ifft2((M * Y + float(rho) * torch.fft.fft2(v, norm="ortho")) / (M + float(rho)), norm="ortho").real
+        Fv = torch.fft.fft2(v, norm="ortho"); st_ = state.get("step", (0, 1))[0]
+        if _lr == "cal" and state.get("gt") is not None:        # calibrated normal belief (see svd_prox): the anchor's squared error per radial frequency and step
+            e2 = ((Fv - torch.fft.fft2(state["gt"].to(v.device).to(v.dtype), norm="ortho")).abs() ** 2).mean(dim=(0, 1))
+            tb = torch.zeros(48, device=v.device, dtype=e2.dtype).index_add_(0, rb_.reshape(-1), e2.reshape(-1)) / torch.zeros(48, device=v.device, dtype=e2.dtype).index_add_(0, rb_.reshape(-1), torch.ones_like(e2).reshape(-1)).clamp(min=1)
+            os.makedirs(os.environ["LINRCALDIR"], exist_ok=True); torch.save(tb.float().cpu(), f"{os.environ['LINRCALDIR']}/{os.environ.get('SHARD', '0').split(':')[0]}_{state['img']}_{st_}.pt")
+        if _lr == "use":
+            if "t" not in _T: _T["t"] = torch.load(os.environ["LINRCALFILE"]).to(v.device)
+            rk = float(os.environ.get("LINRCALX", "1")) * SIGY ** 2 / (0.5 * _T["t"][min(st_, _T["t"].shape[0] - 1)][rb_]).clamp(min=1e-10)
+            return torch.fft.ifft2((M * Y + rk * Fv) / (M + rk), norm="ortho").real
+        return torch.fft.ifft2((M * Y + float(rho) * Fv) / (M + float(rho)), norm="ortho").real
     return prox
 
 
@@ -2322,7 +2343,27 @@ def fire_loop(F_, ATy, model, levels, x_start=None):
 
 def svd_prox(F_, ATy):
     s2 = F_.add_zeros(F_.singulars()[None])[0] ** 2; c = F_.Vt(ATy)[0]
-    return lambda v, rho: F_.V(((c + float(rho) * F_.Vt(v)[0]) / (s2 + float(rho)))[None]).reshape(ATy.shape)
+    _lr = os.environ.get("LINRCAL", "")
+    if not _lr:
+        return lambda v, rho: F_.V(((c + float(rho) * F_.Vt(v)[0]) / (s2 + float(rho)))[None]).reshape(ATy.shape)
+    # CALIBRATED NORMAL BELIEF around the anchor (LINRCAL=cal|use).  In the basis where the operator is diagonal, component k of the truth is believed to be
+    # N(anchor_k, e_k^2), with e_k^2 = the anchor's measured squared error at this step (components grouped into 256 bins by the rank of their singular value;
+    # measured on generated images with LINRCAL=cal).  The exact data step is then the same closed form with one rho per component:
+    #     z_k = (s_k y'_k + rho_k v_k) / (s_k^2 + rho_k),   rho_k = LINRCALX * sigma_y^2 / e_k^2.
+    nb_ = 256; rk_ = torch.empty_like(s2, dtype=torch.long); rk_[torch.argsort(-s2, stable=True)] = torch.arange(s2.numel(), device=s2.device); bin_ = (rk_ * nb_ // s2.numel()).clamp(max=nb_ - 1); _T = {}
+
+    def prox(v, rho):
+        vt = F_.Vt(v)[0]; st_ = state.get("step", (0, 1))[0]
+        if _lr == "cal":
+            if state.get("gt") is not None:
+                e2 = (vt - F_.Vt(state["gt"].to(v.device).to(v.dtype))[0]) ** 2
+                tb = torch.zeros(nb_, device=v.device, dtype=e2.dtype).index_add_(0, bin_, e2) / torch.zeros(nb_, device=v.device, dtype=e2.dtype).index_add_(0, bin_, torch.ones_like(e2)).clamp(min=1)
+                os.makedirs(os.environ["LINRCALDIR"], exist_ok=True); torch.save(tb.float().cpu(), f"{os.environ['LINRCALDIR']}/{os.environ.get('SHARD', '0').split(':')[0]}_{state['img']}_{st_}.pt")
+            return F_.V(((c + float(rho) * vt) / (s2 + float(rho)))[None]).reshape(ATy.shape)
+        if "t" not in _T: _T["t"] = torch.load(os.environ["LINRCALFILE"]).to(v.device).to(s2.dtype)
+        rk = float(os.environ.get("LINRCALX", "1")) * SIGY ** 2 / _T["t"][min(st_, _T["t"].shape[0] - 1)][bin_].clamp(min=1e-10)
+        return F_.V(((c + rk * vt) / (s2 + rk))[None]).reshape(ATy.shape)
+    return prox
 
 
 PRLIN = os.environ.get("PRLIN", "0") == "1"; _PRL = {}

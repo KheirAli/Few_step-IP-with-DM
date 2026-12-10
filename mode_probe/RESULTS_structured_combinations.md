@@ -1428,3 +1428,16 @@ SW calibrated belief x2 (reference): 26.53 dB (n=48)
 Reference (scalar rho) 26.29 | calibrated per band x2 26.53 (earlier run) | true squared error of every coefficient x1 / x2 / x4: 26.70 / 26.78 / 26.64 |
 true squared MAGNITUDE error x1 / x2 / x4: 26.56 / 26.65 / 26.57 | magnitude error x2 half blended with the band value 26.65.
 So a perfect per-coefficient uncertainty is worth at most +0.5 dB over the scalar rho and +0.25 dB over the per-band calibration.
+
+# Calibrated normal belief in the exact linear data step: CT and MRI (2026-12-10, `lin_belief.py`, LINRCAL), 48 tuning faces, no band combination
+
+LB ct30: calibrated error (std) per step at component bins 0, 32, 96, 200 of 256: [[0.118, 0.208, 0.144, 0.109], [0.152, 0.293, 0.234, 0.37], [0.097, 0.196, 0.237, 0.31], [0.085, 0.125, 0.198, 0.269]] | images 128 | noise 0.1
+LB ct60: calibrated error (std) per step at component bins 0, 32, 96, 200 of 256: [[0.07, 0.219, 0.143, 0.109], [0.094, 0.267, 0.188, 0.192], [0.089, 0.15, 0.196, 0.202], [0.089, 0.117, 0.19, 0.226]] | images 128 | noise 0.1
+LB mri4: calibrated error (std) per step at component bins 0, 32, 96, 200 of 256: [[0.151, 0.0, 0.101, 0.098], [14.21, 0.0, 1.152, 0.179], [3.261, 0.0, 0.335, 0.144], [0.676, 0.0, 0.17, 0.128]] | images 128 | noise 0.1
+LB mri8: calibrated error (std) per step at component bins 0, 32, 96, 200 of 256: [[0.15, 0.0, 0.103, 0.105], [13.743, 0.0, 1.245, 0.158], [1.993, 0.0, 0.593, 0.157], [0.77, 0.0, 0.314, 0.143]] | images 128 | noise 0.1
+| Task | Scalar rho (current) | belief x0.25 | belief x0.5 | belief x1 | belief x2 | belief x4 | belief x8 |
+|---|---|---|---|---|---|---|---|
+| ct30 | 29.69/0.221 | 24.71/0.424 | 26.17/0.370 | 27.77/0.292 | 29.09/0.242 | 29.45/0.249 | 28.95/0.274 |
+| ct60 | 30.71/0.173 | 23.81/0.453 | 25.77/0.384 | 28.57/0.258 | 30.72/0.181 | 30.84/0.208 | 29.90/0.256 |
+| mri4 | 30.41/0.195 | 30.15/0.179 | 30.50/0.196 | 30.47/0.210 | 30.05/0.239 | 29.43/0.273 | 28.78/0.301 |
+| mri8 | 27.76/0.294 | 26.82/0.418 | 27.28/0.375 | 27.59/0.339 | 27.68/0.313 | 27.59/0.309 | 27.37/0.324 |

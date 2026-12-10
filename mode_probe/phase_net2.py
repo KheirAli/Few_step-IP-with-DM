@@ -24,7 +24,13 @@ class Net2(nn.Module):
     def forward(s, f): return torch.sigmoid(s.dec(s.fc(s.enc(f)).view(-1, 128, 8, 8))).view(-1, K, 3, 64, 64)
 ck = f"../mode_probe/phase_net_{tag}.pt"
 if not os.path.exists(ck):
-    X = torch.cat([torch.load(f"../mode_probe/bank64k/part_{i}.pt") for i in range(NP) if str(i) not in os.environ.get("SKIPPARTS", "").split(",")]); NTR = X.shape[0] - 512; Xtr, Xva = X[:NTR], X[NTR:]; print("bank", tuple(X.shape), flush=True)
+    _bs = os.environ.get("BANKSPEC", "")       # e.g. "bank_real:0-12,bank64k:0-63" (SKIPPARTS still removes those part numbers from bank64k); shuffled so the held-out tail is a mix
+    if _bs:
+        _fl = [f"../mode_probe/{d}/part_{i}.pt" for d, r in (t.split(":") for t in _bs.split(",")) for i in range(int(r.split("-")[0]), int(r.split("-")[1]) + 1) if not (d == "bank64k" and str(i) in os.environ.get("SKIPPARTS", "").split(","))]
+        X = torch.cat([torch.load(f) for f in _fl]); X = X[torch.randperm(X.shape[0], generator=torch.Generator().manual_seed(0))]
+    else:
+        X = torch.cat([torch.load(f"../mode_probe/bank64k/part_{i}.pt") for i in range(NP) if str(i) not in os.environ.get("SKIPPARTS", "").split(",")])
+    NTR = X.shape[0] - 512; Xtr, Xva = X[:NTR], X[NTR:]; print("bank", tuple(X.shape), flush=True)
     with torch.no_grad(): F0 = torch.cat([feat(Af(Xtr[i:i + 256].to(dev).float() / 255).abs()) for i in range(0, 2048, 256)]); fm, fs = F0.mean(0, keepdim=True), F0.std(0, keepdim=True) + 1e-3
     net = Net2().to(dev); print("params (M)", sum(p.numel() for p in net.parameters()) / 1e6, flush=True); BS = 128
     opt = torch.optim.AdamW(net.parameters(), 2e-4, weight_decay=1e-4); sched = torch.optim.lr_scheduler.OneCycleLR(opt, 6e-4, total_steps=EP * (NTR // BS), pct_start=0.1); t0 = time.time()
