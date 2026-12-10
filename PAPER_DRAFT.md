@@ -781,3 +781,77 @@ It is replaced by a vectorised fill (`LINSTART=nblur`: Gaussian-blurred measured
 Full protocol: CelebA-HQ 29.98/0.205 -> 30.56/0.195; bedroom 26.82/0.263 -> 27.29/0.253 (now above RAM's 26.90 on bedroom). PnP-CM keeps its own median fill; its time also excludes it.
 A start is necessary for this task: from zeros the best of six schedules gives 20.9 dB on tuning faces (30.0 with the median fill, 30.5 with the vectorised fill), because the
 data step never changes the missing pixels. Best-PSNR counts: CelebA-HQ ours 14, DAPS 5, RAM 1; bedroom ours 13, DAPS 5, RAM 2.
+
+## Theory section (10 December 2026): one framework for the data step, the noise, the combination and the start
+
+Status tags: [PROVED], [MODEL] = exact in the stated linear-Gaussian model, [MEASURED], [OPEN]. Proofs of the model statements are in `THEORY_predictor.md` (Sections 3 and 5).
+
+### T.1 Problem class
+y = f(Lx) + n, L linear, f acting coordinate by coordinate, n ~ N(0, sigma_y^2 I). One step of the solver: z = prox(v), x~ = z + noise, x^ = CM(x~), v+ = combination.
+Three sub-classes, by what the data step can be:
+- (C1) L square and distance-preserving: the data step separates over coordinates and is one exact formula (Prop. 1). Quantisation, one-bit, tone curve, HDR, JPEG.
+- (C2) f = identity: an exact linear solve in the basis that diagonalises L'L. SR, blur, inpainting, CT, MRI.
+- (C3) everything else: two closed-form pieces (per coordinate in w = Lz; linear back to z). One pass is exact for the relaxed problem in which closeness to v is measured after L;
+  alternating the pieces approaches the original minimiser. Blur + pointwise, nonlinear CT, and all tall isometries (masked / unmasked phase retrieval, coded diffraction).
+
+### T.2 The organising statement: who decides each component
+Work in a basis {u_k} (exact for C2 when the prior covariance and L'L commute; a description otherwise). Per step n define two gains:
+- data-step gain a_k(rho_n) = rho_n / (s_k^2 + rho_n): the fraction of the anchor's component k that survives the measurement update (s_k = gain of the operator on u_k);
+- model gain d_k(sigma_n) = sqrt(lambda_k / (lambda_k + sigma_{n,k}^2)): the fraction that survives adding noise of power sigma_{n,k}^2 and one model call (lambda_k = prior variance).
+
+**Proposition T1 [MODEL] (memory of the start).** The influence of the start on the output in component k is Gamma_k = prod_n a_k(rho_n) d_k(sigma_n).
+Consequently every component is decided by exactly one of three sources:
+
+| a_k | d_k | Decided by | Examples |
+|---|---|---|---|
+| small | any | the MEASUREMENT (data step) | measured frequencies in deblurring / MRI, measured pixels, every pixel in quantisation / HDR |
+| near 1 | small | the PRIOR (the model regenerates it) | fine detail outside the pass-band in SR, high frequencies of missing pixels |
+| near 1 | near 1 | the START (nothing in the loop changes it) | low and middle frequencies of missing pixels; the PHASE of every Fourier coefficient in phase retrieval |
+
+The third row is the start-determined subspace S. With the measured face spectrum and a full-noise schedule, d_k is near 1 below about 12 cycles per frame, one half at 12-24,
+and near 0 above 24 [MEASURED + MODEL]; so S = {directions the data step leaves alone} intersected with {below about 12-24 cycles}.
+
+### T.3 The three components follow from the table
+1. **Exact data step (row 1).** It sets the measured components to their optimal value in one formula, with a_k exactly rho/(s_k^2 + rho): no step size, no residual error
+   in the measured subspace that the model would have to absorb. [PROVED: Props. 1, 4, 5; MEASURED: +0.81 dB on average against a tuned gradient solver.]
+2. **Noise tilt (row 2).** Noise is the only way to hand a component to the prior, and it costs accuracy wherever a component was already right. After an exact data step
+   the anchor's error sits in the unmeasured components, which for natural images are the high frequencies. Noise power should therefore go where the error is and stay away
+   from where the measurement or the start has already decided. A power law in frequency rank (exponent 0.5) is a task-free approximation of that rule. [MODEL rationale;
+   MEASURED: +0.32 to +1.69 dB against white noise on 20 of 20 rows; noise moved to low / middle bands loses 3 to 5 dB on phase retrieval.]
+   [OPEN: noise exactly matched to the measured error spectrum did not beat the fixed tilt.]
+3. **Band combination (all rows).** The loop produces a trajectory of images with different errors per band. The best linear estimate of the truth from that trajectory, band by
+   band, is a Wiener filter (Prop. 6), and it is at least as good as any scalar extrapolation (Prop. 7). It turns the sample-like output of the last model call into an
+   estimate closer to the conditional mean. [MEASURED: +1.24 dB on average with per-task weights; averaging several model outputs adds only 0.06 dB on top, i.e. the combination
+   already captures it; +0.29 dB with one shared weight set and -4.4 dB with another task's set, as expected since the cross-spectra depend on the operator.]
+
+### T.4 The start
+**Corollary T2 [MODEL].** The output depends on the start only through its projection on S. If S carries no energy of the start's error, the start is irrelevant; otherwise
+the error on S is passed to the output with gain Gamma_k near 1, whatever the schedule.
+
+**Proposition T3 [PROVED] (symmetric solution sets).** If an isometry T leaves the measurement and the prior invariant (f(L T x) = f(L x), CM(T x) = T CM(x)), then the law of the
+output from start T v is the image under T of the law from start v. No noise level, noise shape, number of calls or averaging of chains can select between x and T x; only
+the start can. (Sign for masked phase retrieval, 180-degree rotation and phases for unmasked phase retrieval.)
+
+**Lemma T4 [PROVED] (the magnitude step is phase-neutral).** The per-coefficient minimiser keeps the phase of the anchor: a_k = 1 in the tangential direction of every coefficient.
+
+Classification of the tasks by S, with the measured check:
+
+| Task | S (start-determined) | Prediction | Measured |
+|---|---|---|---|
+| SR, blur, CT, MRI 4x | essentially empty: unmeasured content is high-frequency and erased by the first noise level | start irrelevant, zeros suffice | true image as start: +0.01, +0.47, -0.25, -0.01 dB |
+| Quantisation, tone curve, one-bit, HDR | empty: every coordinate is measured | start irrelevant | +0.39, +0.17 dB (one-bit, HDR: see T.5) |
+| Inpainting 70% | low / middle frequencies of the missing pixels | a start correct at low frequencies is needed | zeros 20.9 dB; local-average fill 30.5 dB; true image +1.6 dB |
+| Masked phase retrieval | channel signs; kept-pixel phases | start stage needed | true image +2.8 dB; bedroom 19.06 as produced, 25.37 with signs fixed |
+| Unmasked phase retrieval | the phase of every coefficient below about 24-32 cycles | everything rests on the start | start-to-final correlation 0.90 to 0.99; 29.9 dB from the true image against 26.3 |
+
+**Design rule for the start.** It must be right on S and only there; everything else is repaired. This is why a blurred fill is enough for inpainting (it is right exactly
+on the low bands of the missing pixels), why the phase predictor only needs a 64x64 output (the bands up to 32 cycles), and why a start with higher PSNR but worse
+8-16-cycle phases ends 2 dB lower [MEASURED].
+
+### T.5 What the framework does not explain [OPEN]
+- Starting from the true image LOWERS the result on one-bit (-1.9), HDR (-1.3), blur + clip (-1.2) at the tuned schedules; a start-agnostic map could not be hurt. The schedules
+  and the calibrated steps encode the usual start. Not yet separated experimentally.
+- No operator-only quantity ranks the gain from a trained start across all 19 tasks (rank correlation 0.0 to 0.3).
+- A calibrated normal belief around the anchor (one rho per component from the measured error) is neutral: at most +0.2 dB with worse LPIPS on phase retrieval, level or
+  worse on CT and MRI. The anchor's error is neither normal nor independent across components.
+- Proposition T1 is exact only in the linear-Gaussian commuting model; for the nonlinear tasks and for the real consistency model it is a description supported by the measurements above.
