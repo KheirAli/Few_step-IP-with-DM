@@ -855,3 +855,18 @@ on the low bands of the missing pixels), why the phase predictor only needs a 64
 - A calibrated normal belief around the anchor (one rho per component from the measured error) is neutral: at most +0.2 dB with worse LPIPS on phase retrieval, level or
   worse on CT and MRI. The anchor's error is neither normal nor independent across components.
 - Proposition T1 is exact only in the linear-Gaussian commuting model; for the nonlinear tasks and for the real consistency model it is a description supported by the measurements above.
+
+
+### T.6 Check of T.2 on the real system (10 December 2026) - what survived and what did not
+A probe measured the two gains per octave band on the real loop (8 images per task, small band-limited perturbations; `start_probe.py`).
+- **Survived:** the loop is locally contractive on every task. The product of gains over the 4 steps is below 0.3 in almost every band of almost every task (exceptions: the two
+  lowest bands for quantisation and masked phase retrieval). Small errors of the start are forgotten. This is consistent with chains from one start agreeing to 0.05 dB.
+- **Did not survive:** the quantitative rule. The "start share" computed from these gains is 0.003 for unmasked phase retrieval and 0.02 for masked phase retrieval, the two
+  tasks that depend most on their start, and its rank correlation with the measured gain from a true start is -0.14 over 19 tasks. A linear, small-perturbation memory cannot
+  detect a dependence that is a matter of WHICH solution the loop converges to. Proposition T1 must not be presented as a predictor of start dependence.
+- **Correction to T.2:** the measured model gain in the middle bands is 0.4-0.6 at the first step, well below the Gaussian-model value; the statement "kept below about 12 cycles"
+  describes the model, not the measurement.
+- **What remains valid for the start:** Proposition T3 (symmetric solution sets, proved), Lemma T4 (phase-neutral magnitude step, proved), and the measured facts in T.4.
+  The correct reading: start dependence is a GLOBAL property (several separated solutions consistent with the data), not a local one. The a-priori test is therefore structural:
+  (i) is the set of images consistent with a measurement connected (Prop. 2: interval preimages)?  (ii) does the first data-step image lie where the model can handle it
+  (its error must look like the noise the model was trained for; a 70%-masked image started from zeros does not)?  Neither is yet a computed number. [OPEN]

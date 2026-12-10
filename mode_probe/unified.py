@@ -1759,8 +1759,18 @@ def run_steps(P, model, st, sched, idx, nfe, pas=0):
         elif WARMUP and pas == 0 and n_it == 0 and P.y is not None and cold_start(P, zt):
             zt = accum_solve(P, zt, xt_m - ut_m, rho[i])       # cold start: robust first-order solve for this one step
         else:
-            state["step"] = (n_it, len(idx))
+            state["step"] = (n_it, len(idx)); _zin = zt
             zt = gauss_newton(P, zt, xt_m - ut_m, rho[i], sig_t[i])
+            if os.environ.get("STARTPROBE", "0") == "1" and pas == 0 and state.get("gt") is not None:
+                # START-MEMORY PROBE (diagnostic; measures the two gains of the theory on the real, nonlinear system).  For each of 8 octave bands b a small band-limited
+                # perturbation delta_b is added (i) to the anchor before the data step:  a_b = |prox(v + delta_b) - prox(v)| / |delta_b|   (no model call)
+                # and (ii) to the model's input after the noise:                         d_b = |CM(x + delta_b) - CM(x)| / |delta_b|       (one model call per band)
+                _bi = lle_band_index(256, 8, zt.device); _v = xt_m - ut_m; _g = state["gt"].to(zt.device).float(); _dl = []
+                _be = lambda e_: [float((torch.fft.fft2(e_.float(), norm="ortho").abs() ** 2)[..., _bi == b_].sum() / e_.numel()) for b_ in range(8)]
+                for b_ in range(8):
+                    d_ = torch.fft.ifft2(torch.fft.fft2(torch.randn_like(_v.float()), norm="ortho") * (_bi == b_), norm="ortho").real; _dl.append((d_ * 0.02 / d_.pow(2).mean().sqrt()).to(_v.dtype))
+                if n_it == 0: state["probe"] = {"a": [], "d": [], "e_anchor0": _be(_v - _g), "e_z": [], "e_x": []}
+                state["probe"]["a"].append([float((gauss_newton(P, _zin, _v + d_, rho[i], sig_t[i]) - zt).float().norm() / d_.float().norm()) for d_ in _dl]); state["probe"]["e_z"].append(_be(zt - _g)); state["_pdl"] = _dl
         if float(os.environ.get("PRD_SWARM", "0")) > 0:
             if n_it == 0 and pas == 0: state["hist"] = []
             state["hist"].append(zt.detach().clone())               # the data-step image of this step
@@ -1805,6 +1815,12 @@ def run_steps(P, model, st, sched, idx, nfe, pas=0):
                 if pas == 0 and state["img"] < S0:
                     print("INVIN fraction of components taken from the inverted measurement:", round(state["invfrac"], 3), "at sigma", round(float(sig_t[i]), 3), flush=True)
             xt = cm(model, z_noisy, told_level(sig_t[i], sig_cm[i], pas, i) * (FINTOLD if n_it == len(idx) - 1 else 1.0))
+            if os.environ.get("STARTPROBE", "0") == "1" and pas == 0 and state.get("_pdl") is not None and "probe" in state:
+                _lvp = told_level(sig_t[i], sig_cm[i], pas, i) * (FINTOLD if n_it == len(idx) - 1 else 1.0); _gp = state["gt"].to(xt.device).float(); _bip = lle_band_index(256, 8, xt.device)
+                with torch.no_grad(): state["probe"]["d"].append([float((cm(model, z_noisy + d_.to(z_noisy.dtype), _lvp) - xt).float().norm() / d_.float().norm()) for d_ in state["_pdl"]])
+                state["probe"]["e_x"].append([float((torch.fft.fft2((xt.float() - _gp), norm="ortho").abs() ** 2)[..., _bip == b_].sum() / xt.numel()) for b_ in range(8)])
+                if n_it == len(idx) - 1:
+                    os.makedirs(os.environ["PROBEDIR"], exist_ok=True); json.dump(state["probe"], open(f"{os.environ['PROBEDIR']}/{state['img']}.json", "w")); state["_pdl"] = None
             if float(os.environ.get("PRD_SWARM", "0")) > 0: state["hist"].append(xt.detach().clone())    # the model output of this step
             _ens = int(os.environ.get("ENS", "1")); state["ens_R"] = None
             if _ens > 1 and (not os.environ.get("ENSSTEPS", "") or str(n_it) in os.environ["ENSSTEPS"].split(",")):

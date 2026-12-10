@@ -1441,3 +1441,29 @@ LB mri8: calibrated error (std) per step at component bins 0, 32, 96, 200 of 256
 | ct60 | 30.71/0.173 | 23.81/0.453 | 25.77/0.384 | 28.57/0.258 | 30.72/0.181 | 30.84/0.208 | 29.90/0.256 |
 | mri4 | 30.41/0.195 | 30.15/0.179 | 30.50/0.196 | 30.47/0.210 | 30.05/0.239 | 29.43/0.273 | 28.78/0.301 |
 | mri8 | 27.76/0.294 | 26.82/0.418 | 27.28/0.375 | 27.59/0.339 | 27.68/0.313 | 27.59/0.309 | 27.37/0.324 |
+
+# Calibrated normal belief in the exact linear data step: SR, deblur, inpainting (2026-12-10, `lin_belief.py`)
+
+LB sr_bicubic: calibrated error (std) per step at component bins 0, 32, 96, 200 of 256: [[7.226, 0.106, 0.056, 0.06], [0.538, 0.119, 0.088, 0.091], [0.647, 0.113, 0.087, 0.09], [0.584, 0.104, 0.072, 0.076]] | images 128 | noise 0.1
+LB deblur_gauss: calibrated error (std) per step at component bins 0, 32, 96, 200 of 256: [[6.679, 0.201, 0.066, 0.062], [1.636, 0.448, 0.38, 0.12], [0.21, 0.112, 0.081, 0.079], [0.147, 0.102, 0.07, 0.07]] | images 128 | noise 0.1
+LB inpainting: calibrated error (std) per step at component bins 0, 32, 96, 200 of 256: [[0.099, 0.1, 0.081, 0.086], [0.206, 0.21, 0.137, 0.14], [0.142, 0.143, 0.084, 0.089], [0.052, 0.054, 0.061, 0.068]] | images 128 | noise 0.1
+| Task | Scalar rho (current) | belief x0.25 | belief x0.5 | belief x1 | belief x2 | belief x4 | belief x8 |
+|---|---|---|---|---|---|---|---|
+| sr_bicubic | 27.96/0.322 | 23.83/0.599 | 25.90/0.512 | 27.76/0.385 | 27.83/0.350 | 26.70/0.355 | 25.00/0.390 |
+| deblur_gauss | 29.36/0.291 | 21.10/0.606 | 25.09/0.469 | 28.78/0.266 | 28.43/0.302 | 27.53/0.340 | 26.61/0.372 |
+| inpainting | 30.51/0.228 | 25.84/0.386 | 25.93/0.389 | 26.84/0.367 | 28.71/0.314 | 30.40/0.238 | 30.36/0.263 |
+
+# START-MEMORY PROBE on the real system (2026-12-10, `start_probe.py`, STARTPROBE=1): data-step gain a_b and model gain d_b per octave band (0 = below 1.5 cycles, then octaves), 8 tuning faces per task, final configurations
+First-step gains a (8 bands) | d (8 bands) | Gamma = product over the 4 steps | start share | measured gain from the true image as start:
+sr_bicubic   a .23 .23 .23 .23 .29 .80 1.0 1.0 | d .95 .85 .73 .57 .38 .19 .13 .11 | Gamma .13 .09 .05 .02 0 0 0 0 | 0.010 | +0.01
+deblur_gauss a .04 .04 .05 .05 .11 .55 .84 .84 | d .89 .70 .57 .41 .26 .13 .07 .05 | Gamma ~0 | 0.000 | +0.47
+jpeg         a .46 .48 .58 .79 .92 .98 1.0 1.0 | d .79 .60 .45 .28 .14 .05 .02 .01 | Gamma .15 .08 .06 .03 .01 0 0 0 | 0.012 | -0.40
+hdr          a .43 (flat)                      | d .90 .66 .52 .36 .19 .09 .04 .04 | Gamma .46 .24 .11 .04 .01 0 0 0 | 0.081 | -1.32
+quant        a .96 (flat)                      | d .98 .92 .82 .67 .47 .32 .22 .23 | Gamma 1.0 1.0 .68 .30 .08 .01 0 0 | 0.027 | +0.39
+onebit       a .54 (flat)                      | d .92 .72 .59 .41 .25 .13 .09 .09 | Gamma .26 .16 .08 .03 .01 0 0 0 | 0.038 | -1.94
+prmask       a .91 (flat)                      | d .92 .82 .66 .50 .32 .19 .14 .11 | Gamma .67 .55 .38 .22 .08 .01 0 0 | 0.020 | +2.79
+pr_unmasked  a .63 (flat)                      | d .93 .77 .66 .49 .27 .10 .04 .04 | Gamma .28 .20 .13 .06 .02 0 0 0 | 0.003 | +3.6
+CT, MRI, nonlinear CT, blur tasks, tone, nonlinear deblur, coded diffraction: Gamma below 0.2 in every band, start share 0.000-0.001.
+Rank correlation of the measured true-start gain with the start share: -0.14 (n = 19).  The linear, small-perturbation memory does NOT predict which tasks depend on their start.
+Model gain d is well below the Gaussian-model value in the middle bands (0.4-0.6 at 6-12 cycles in the first step, against 0.9 predicted).
+Level check: total error of the first data-step image / first noise power is 0.00-0.68 on every task (the schedules cover the error in total), but far above 1 in the lowest bands, where the tilted noise has almost no power.
