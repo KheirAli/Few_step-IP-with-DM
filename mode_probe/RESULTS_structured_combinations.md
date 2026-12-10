@@ -1410,3 +1410,16 @@ SRCH band 8-48 cycles, phase noise 1.2 rad: base 21.15 | chosen by magnitude fit
 | calibrated belief, 10 passes, 8 calls | 27.70/0.298 | 27.66/0.274 |
 | calibrated belief, 1 pass, 4 calls | 26.21/0.334 | 26.13/0.319 |
 | calibrated belief, 1 pass, 8 calls | 27.14/0.302 | 27.14/0.287 |
+
+# Unmasked phase retrieval: swarm of anchors from the loop's history, evidence-weighted per coefficient, no extra model calls (2026-12-09, `pr_swarm.py`, PRD_SWARM), 48 tuning faces, 4 calls, no band combination
+
+SW final (reference): 26.28 dB (n=48)
+SW swarm, temperature 0.25, last 3 images: 23.12 dB (n=48)
+SW swarm, temperature 1, last 3 images: 22.47 dB (n=48)
+SW swarm, temperature 4, last 3 images: 20.72 dB (n=48)
+SW swarm, temperature 16, last 3 images: 18.55 dB (n=48)
+SW swarm, temperature 1, last 1 images: 25.49 dB (n=48)
+SW swarm, temperature 1, last 2 images: 23.16 dB (n=48)
+SW swarm, temperature 1, last 6 images: 20.22 dB (n=48)
+SW swarm 1 + calibrated belief x2: 23.28 dB (n=48)
+SW calibrated belief x2 (reference): 26.53 dB (n=48)
