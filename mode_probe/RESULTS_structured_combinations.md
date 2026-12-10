@@ -1423,3 +1423,8 @@ SW swarm, temperature 1, last 2 images: 23.16 dB (n=48)
 SW swarm, temperature 1, last 6 images: 20.22 dB (n=48)
 SW swarm 1 + calibrated belief x2: 23.28 dB (n=48)
 SW calibrated belief x2 (reference): 26.53 dB (n=48)
+
+# Unmasked phase retrieval: ORACLE per-coordinate uncertainty in the data step (2026-12-10, PRD_RCAL=orc|orcm; diagnostic, uses the truth), 48 tuning faces, 4 calls, no combination
+Reference (scalar rho) 26.29 | calibrated per band x2 26.53 (earlier run) | true squared error of every coefficient x1 / x2 / x4: 26.70 / 26.78 / 26.64 |
+true squared MAGNITUDE error x1 / x2 / x4: 26.56 / 26.65 / 26.57 | magnitude error x2 half blended with the band value 26.65.
+So a perfect per-coefficient uncertainty is worth at most +0.5 dB over the scalar rho and +0.25 dB over the per-band calibration.

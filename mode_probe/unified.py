@@ -326,7 +326,14 @@ def prd_setup(y):
                 os.makedirs(os.environ["PRD_RCALDIR"], exist_ok=True); torch.save(s2.cpu(), f"{os.environ['PRD_RCALDIR']}/{os.environ.get('SHARD', '0').split(':')[0]}_{state['img']}_{st_}.pt")
             else:
                 if "rcal" not in _ST: _ST["rcal"] = torch.load(os.environ["PRD_RCALFILE"]).to(G.device)                       # [steps, 40] mean squared error per radial bin
-                s2k = _ST["rcal"][min(st_, _ST["rcal"].shape[0] - 1)][rb_]; sg_ = float(os.environ.get("PRD_RCALSIG", "0.05")); xk = float(os.environ.get("PRD_RCALX", "1")); z = v01.clamp(0, 1)
+                s2k = _ST["rcal"][min(st_, _ST["rcal"].shape[0] - 1)][rb_]
+                if _rc.startswith("orc") and state.get("gt") is not None:
+                    # DIAGNOSTIC ONLY (uses the truth): what would a PERFECT per-coordinate uncertainty be worth?  orc = true squared error of every coefficient of the anchor;
+                    # orcm = true squared error of its MAGNITUDE only (the part a magnitude measurement can correct);  orcmean = also the anchor's magnitude replaced by the
+                    # true magnitude where... (not used).  Blended with the calibrated band value by PRD_ORCMIX (1 = pure oracle).
+                    Gx_ = _FU.fft2_m(torch.nn.functional.pad(state["gt"].to(G.device).float() * 0.5 + 0.5, (64, 64, 64, 64))); mx_ = float(os.environ.get("PRD_ORCMIX", "1"))
+                    e2_ = ((Gv.abs() - Gx_.abs()) ** 2 * 2.0) if _rc == "orcm" else (Gv - Gx_).abs() ** 2; s2k = (mx_ * e2_ + (1 - mx_) * s2k).clamp(min=1e-8); _rc = "map"
+                sg_ = float(os.environ.get("PRD_RCALSIG", "0.05")); xk = float(os.environ.get("PRD_RCALX", "1")); z = v01.clamp(0, 1)
                 for _ in range(max(1, int(os.environ.get("PRD_INNER", "1")))):
                     Gz = _FU.fft2_m(torch.nn.functional.pad(z, (64, 64, 64, 64))); ph = Gz / (Gz.abs() + 1e-8)
                     if _rc == "box":
