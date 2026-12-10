@@ -1370,3 +1370,21 @@ ZS vectorised fill, 0.5,0.2,0.03,0.01: 29.98 / 0.279
 |---|---|---|
 | CelebA-HQ | 29.98/0.205 | 30.56/0.195 |
 | LSUN bedroom | 26.82/0.263 | 27.29/0.253 |
+
+# Unmasked phase retrieval: calibrated distribution around the anchor in the data step (2026-12-09, `pr_belief.py`; PRD_RCAL=map|box), 48 tuning faces, 4 calls, no band combination
+
+calibrated error (std) per step at radial bins ~2, 8, 30, 120 cycles: [[0.69, 0.329, 0.137, 0.04], [1.208, 0.354, 0.159, 0.043], [0.966, 0.297, 0.109, 0.023], [0.756, 0.266, 0.09, 0.022]] | images per step: 128
+RC final (scalar rho), 10 passes: 26.29 dB (n=48)
+RC final (scalar rho), 1 pass: 26.11 dB (n=48)
+RC map x0.25, 10 passes: 25.20 dB (n=48)
+RC map x0.5, 10 passes: 25.83 dB (n=48)
+RC map x1, 10 passes: 26.30 dB (n=48)
+RC map x2, 10 passes: 26.53 dB (n=48)
+RC map x4, 10 passes: 26.49 dB (n=48)
+RC map x0.5, 1 pass: 26.14 dB (n=48)
+RC map x1, 1 pass: 26.30 dB (n=48)
+RC map x2, 1 pass: 26.32 dB (n=48)
+RC box +-0.5 s, 10 passes: 25.89 dB (n=48)
+RC box +-1 s, 10 passes: 24.75 dB (n=48)
+RC box +-2 s, 10 passes: 23.40 dB (n=48)
+RC box +-3 s, 10 passes: 22.94 dB (n=48)

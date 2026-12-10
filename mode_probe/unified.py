@@ -297,6 +297,29 @@ def prd_setup(y):
         # noise-aware data-fit: the EXACT minimiser, per Fourier coefficient, of (1/2)(|c| - y)^2 + (rho'/2)|c - u|^2.
         # The magnitude moves only part of the way to the (noisy) measurement; the phase is kept.  One FFT pair.
         g = torch.nn.functional.pad((img * 0.5 + 0.5), (64, 64, 64, 64)); G = _FU.fft2_m(g); r4 = 4.0 * float(rho)
+        _rc = os.environ.get("PRD_RCAL", "")
+        if _rc:
+            # A DISTRIBUTION in place of the point anchor.  Belief about each Fourier coefficient: c ~ N(G_v, s_k^2), with s_k^2 = the model's measured error at that radial
+            # frequency and step (calibrated on generated images with PRD_RCAL=cal).  Measurement: |c| = a + noise(sigma).  Per coefficient, closed form:
+            #   map : most probable value   -> phase of the anchor, magnitude (a + r_k |G|)/(1 + r_k) with r_k = sigma^2 / (s_k^2 / 2)   (a frequency-dependent rho)
+            #   box : high-probability interval -> the measured magnitude, clipped to |G_v| +- kappa s_k                              (trust the data inside the interval)
+            ii_ = torch.arange(384, device=G.device).float() - 192; rad_ = (ii_[:, None] ** 2 + ii_[None, :] ** 2).sqrt(); RE_ = torch.cat([torch.zeros(1), torch.logspace(0, math.log10(272.0), 40)]).to(G.device)
+            rb_ = torch.bucketize(rad_, RE_[1:-1]).clamp(max=39); st_ = state.get("step", (0, 1))[0]; v01 = (img * 0.5 + 0.5); Gv = _FU.fft2_m(torch.nn.functional.pad(v01, (64, 64, 64, 64)))
+            if _rc == "cal" and state.get("gt") is not None:
+                Gx = _FU.fft2_m(torch.nn.functional.pad(state["gt"].to(G.device).float() * 0.5 + 0.5, (64, 64, 64, 64))); e2 = ((Gv - Gx).abs() ** 2).mean(dim=(0, 1))
+                s2 = torch.zeros(40, device=G.device).index_add_(0, rb_.reshape(-1), e2.reshape(-1)) / torch.zeros(40, device=G.device).index_add_(0, rb_.reshape(-1), torch.ones_like(e2).reshape(-1)).clamp(min=1)
+                os.makedirs(os.environ["PRD_RCALDIR"], exist_ok=True); torch.save(s2.cpu(), f"{os.environ['PRD_RCALDIR']}/{os.environ.get('SHARD', '0').split(':')[0]}_{state['img']}_{st_}.pt")
+            else:
+                if "rcal" not in _ST: _ST["rcal"] = torch.load(os.environ["PRD_RCALFILE"]).to(G.device)                       # [steps, 40] mean squared error per radial bin
+                s2k = _ST["rcal"][min(st_, _ST["rcal"].shape[0] - 1)][rb_]; sg_ = float(os.environ.get("PRD_RCALSIG", "0.05")); xk = float(os.environ.get("PRD_RCALX", "1")); z = v01.clamp(0, 1)
+                for _ in range(max(1, int(os.environ.get("PRD_INNER", "1")))):
+                    Gz = _FU.fft2_m(torch.nn.functional.pad(z, (64, 64, 64, 64))); ph = Gz / (Gz.abs() + 1e-8)
+                    if _rc == "box":
+                        U = ph * torch.maximum(torch.minimum(amp, Gv.abs() + xk * s2k.sqrt()), (Gv.abs() - xk * s2k.sqrt()).clamp(min=0))
+                    else:
+                        rk = xk * sg_ ** 2 / (0.5 * s2k).clamp(min=1e-12); U = (amp * ph + rk * Gv) / (1 + rk)
+                    z = _FU.ifft2_m(U).real[..., 64:320, 64:320].clamp(0, 1)
+                return z * 2 - 1
         if float(os.environ.get("PRD_ENSR", "0")) > 0 and state.get("ens_R") is not None:
             # magnitude step that uses the agreement of several model outputs: target magnitude a * R^gamma (posterior mean on the circle), phase of the averaged image
             Rg_ = state["ens_R"].to(G.device) ** float(os.environ["PRD_ENSR"]); G = G / (G.abs() + 1e-8) * (amp * Rg_ + r4 * G.abs()) / (1 + r4)
